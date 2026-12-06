@@ -10,6 +10,7 @@ and a newest-first log.
 
 ## Standards revision 2026-12-06.1
 
+[Decision and rationale](DECISIONS.md#2026-12-06--studio-standards-revision-2026-12-061).
 Candidate based on starter SHA `43276f237c3a086a3d9815eca8359e3c599698ef`.
 When adopting, pin the exact accepted starter SHA and consuming repo SHA. **Pending** means
 adoption evidence is outstanding. **Verified** requires a pinned change and applicable acceptance

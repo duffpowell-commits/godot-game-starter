@@ -50,3 +50,7 @@ and who can resume. The receiving builder acknowledges that checkpoint before ed
 Consolidate overlapping candidates against a single verified base. Inventory unique changes,
 owners and gates before selecting a successor. Check ancestry or diff and rerun tests on the
 consolidated head before marking a candidate superseded. Preserve unique work and frozen reviews.
+
+For each versioned standards change, append the decision date, decision owner, revision, rationale
+and motivating evidence to the decisions log. Link the accepted baseline and each consumer’s
+adoption status in the handoff. Preserve previous decisions so later builders can trace a revision.
