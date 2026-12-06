@@ -13,7 +13,11 @@ Keep it portable so it survives an engine change:
   its licence in `assets/models/SOURCES.md`.
 - Movement numbers (speeds, jump height, timings) live as plain constants at the top of the
   character script.
-- Characters under ~5k triangles each so several fit on a phone.
+- A modeled hero's high-detail level of detail (LOD) has a default maximum of 35,000
+  exported triangles. Give each character a lighter mobile LOD under roughly 5,000
+  triangles. Budget lower for background characters and less prominent assets.
+  Use the shared skeleton, scale and real clips at each character LOD. Measure the
+  complete scene against [phone performance limits](05-performance.md).
 - **Normalise every imported model:** 1 unit = 1 metre, root scale 1 (watch for 100x centimetre
   roots), feet on y = 0, facing the same way as the template mannequin (glTF +Z forward; the
   character script turns it). Check: `test_models_portable` asserts height, feet and facing.

@@ -8,6 +8,24 @@ A game made from this template keeps its own copy of this file (rename the secti
 current state, live links, open PRs, the 8.5 plan + review scores, next steps, build/test, gotchas,
 and a newest-first log.
 
+## Standards revision 2026-12-06.1
+
+Candidate based on starter SHA `43276f237c3a086a3d9815eca8359e3c599698ef`.
+When adopting, pin the exact accepted starter SHA and consuming repo SHA. **Pending** means
+adoption evidence is outstanding. **Verified** requires a pinned change and applicable acceptance
+evidence. **Exception** requires an owner-approved deviation, scope and decision link.
+
+| Consumer | Revision status | Evidence |
+|---|---|---|
+| Hunter | Pending | [017a7d8](https://github.com/duffpowell-commits/hunter/commit/017a7d8a84bcbcf0f575b32a0cf1ab1dc0e0851a). Prior movement and performance files match the baseline. |
+| Honesty | Pending | No verified adoption of 2026-12-06.1 recorded. |
+| Rush | Pending | [5234059](https://github.com/duffpowell-commits/Rush/commit/5234059b00df89de56a8311ea54ad9805c88b5b8). Prior movement and performance files match the baseline. |
+| Wash, Rinse, Regret (duffquest) | Pending | [e91f1ee](https://github.com/duffpowell-commits/duffquest/commit/e91f1ee148e7ea3dd47d68967e3539e01af29d7c). Prior movement and performance files absent at standard paths. |
+| Lethemoor | Pending | [1ed4b0c](https://github.com/duffpowell-commits/lethemoor/commit/1ed4b0c470a6d625b30502b38f17fabcbd579c15). Prior movement and performance files absent at standard paths. |
+| Pocket Fight | Pending | [410c768](https://github.com/duffpowell-commits/pocket-fight/commit/410c7683648352eab9f0b7e3d0f925f784ea14be). Prior movement and performance files match the baseline. |
+| Chaos Is the Mother of Order | Pending | [313bd6e](https://github.com/duffpowell-commits/chaosisthemotheroforder/commit/313bd6e2f7189637a0c1e0b027f26de8ebee92ad). Prior movement and performance files match the baseline. |
+| Spa Day | Pending | [21f7d3c](https://github.com/duffpowell-commits/spa-day/commit/21f7d3c7836e0482232a04174ac4af47cfde1549). Prior movement and performance files absent at standard paths. |
+
 ## Current state (2026-11-26, main `77354bb`)
 - This is the **starter template**, not a game. Godot 4.7.2 (4.7.x only; CI fails on drift),
   GDScript, portrait 540x960 base, Compatibility renderer, Android APK + web zip.

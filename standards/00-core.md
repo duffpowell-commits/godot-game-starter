@@ -35,3 +35,18 @@ Rules are engine-agnostic: they stay true if a game moves from Godot to Unity or
 A change is done when: it's on `main`, CI is green, the bot has a PASS line for it, screenshots are
 in `docs/renders/` if it's visual, the handoff file says what changed, and the build is in the
 `dev` release for Duff to install.
+
+## Claim, checkpoint and consolidate
+
+Before claiming, write the task ID, stable project ID, baseline revision, scoped files, expected
+observable result, measurable pass criteria and independent review route. For UI/builds, specify
+the viewport or device, input and accessibility modes, save/load compatibility and test commands.
+Record unknown budgets or measurements with who will resolve them and how.
+
+Acknowledge the claim on the handoff with owner, lease, branch and baseline. At interruption or
+review, checkpoint the exact pushed SHA, actual tests and evidence, remaining gates, next action
+and who can resume. The receiving builder acknowledges that checkpoint before editing.
+
+Consolidate overlapping candidates against a single verified base. Inventory unique changes,
+owners and gates before selecting a successor. Check ancestry or diff and rerun tests on the
+consolidated head before marking a candidate superseded. Preserve unique work and frozen reviews.
