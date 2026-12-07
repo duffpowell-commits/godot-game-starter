@@ -34,3 +34,8 @@ resumes. On by default, Settings -> BATTERY SAVER. Godot today: `Battery` autolo
 Change scenes with `Loader.go(path)`: it loads on a background thread so the screen keeps drawing,
 and shows a LOADING card only if it takes longer than 0.25 s. Never block the frame on a big load.
 Godot today: `scripts/loader.gd` (autoload `Loader`). Check: `LOAD PASS`.
+
+For a four-character acceptance run, animate all four together on the S26 in a representative scene.
+Record the build, selected LODs, settings, scene totals, sample duration, average FPS and worst 1% FPS.
+Use the frame budget above: target 60 FPS, pass at ≥58 average and ≥45 worst 1%. A 30 FPS floor
+is useful only for a private prototype. Record missing device measurements as unknown.
