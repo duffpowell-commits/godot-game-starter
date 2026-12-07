@@ -1,0 +1,39 @@
+"""Static regression checks for the starter's build and dev publication jobs."""
+from pathlib import Path
+
+import yaml
+
+
+def main():
+    workflow = yaml.safe_load(Path(".github/workflows/build.yml").read_text())
+    events = workflow[True]  # PyYAML reads the unquoted "on" key as True.
+    assert set(events) == {"push", "pull_request", "workflow_dispatch"}
+    jobs = workflow["jobs"]
+    publishers = {
+        "publish_clip": ("renders", ["test"]),
+        "publish_web": ("web", ["publish_clip", "web"]),
+        "publish_apk": ("apk", ["publish_clip", "android"]),
+    }
+    for name, job in jobs.items():
+        permissions = job.get("permissions", workflow.get("permissions"))
+        if name not in publishers:
+            assert permissions == {"contents": "read"}, name
+            continue
+        artifact, dependencies = publishers[name]
+        assert job["needs"] == dependencies
+        assert permissions == {"contents": "write"}
+        assert job["if"] == "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'"
+        download, publish = job["steps"]
+        assert download["uses"].startswith("actions/download-artifact@")
+        assert set(download["with"]) == {"name", "path"}
+        assert download["with"]["name"] == artifact
+        assert "gh release upload" in publish["run"]
+    assert set(jobs) == {"test", "web", "android", *publishers}
+    commands = jobs["publish_apk"]["steps"][-1]["run"].splitlines()
+    uploads = [line for line in commands if "gh release upload" in line]
+    assert len(uploads) == 2 and "$APK" in uploads[0] and "version.json" in uploads[1]
+    print("BUILD PERMISSIONS PASS")
+
+
+if __name__ == "__main__":
+    main()

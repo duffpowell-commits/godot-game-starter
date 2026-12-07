@@ -22,14 +22,17 @@ concurrency:
 env:
   GODOT_VERSION: 4.7.2-stable
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: write            # main only: the 10 s gameplay clip goes to the dev release
     steps:
       - uses: actions/checkout@v4
+      - name: Check build permissions
+        run: /usr/bin/python3 tools/test_build_permissions.py
       - name: Install Godot
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
@@ -64,16 +67,6 @@ jobs:
         with:
           name: renders
           path: renders
-      - name: Gameplay clip to the "dev" release (main only)
-        # renders/gameplay.mp4 = 10 s of real play recorded by the bot; watch it without installing.
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test -f renders/gameplay.mp4
-          cp renders/gameplay.mp4 "${GITHUB_REPOSITORY#*/}_gameplay.mp4"
-          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Latest dev build" --notes "Rebuilt on every push to main."
-          gh release upload dev "${GITHUB_REPOSITORY#*/}_gameplay.mp4" --clobber
 
   web:
     # Browser build for itch.io (jams like Slapjam need a game that plays in a phone browser).
@@ -81,8 +74,6 @@ jobs:
     # to the "dev" release as <repo>_web.zip: upload it to itch as "HTML" and tick "played in the browser".
     needs: test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -115,19 +106,10 @@ jobs:
         with:
           name: web
           path: ${{ env.WEBZIP }}
-      - name: Publish to the "dev" release (main only)
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Latest dev build" --notes "Rebuilt on every push to main."
-          gh release upload dev "$WEBZIP" --clobber
 
   android:
     needs: test
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -204,13 +186,68 @@ jobs:
         with:
           name: apk
           path: build/android/${{ env.APK }}
+
+  publish_clip:
+    needs: [test]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: renders
+          path: renders
+      - name: Gameplay clip to the "dev" release (main only)
+        # renders/gameplay.mp4 = 10 s of real play recorded by the bot; watch it without installing.
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f renders/gameplay.mp4
+          cp renders/gameplay.mp4 "${GITHUB_REPOSITORY#*/}_gameplay.mp4"
+          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Latest dev build" --notes "Rebuilt on every push to main."
+          gh release upload dev "${GITHUB_REPOSITORY#*/}_gameplay.mp4" --clobber
+
+  publish_web:
+    needs: [publish_clip, web]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: .
+      - name: Publish to the "dev" release (main only)
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          WEBZIP="${GITHUB_REPOSITORY#*/}_web.zip"
+          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Latest dev build" --notes "Rebuilt on every push to main."
+          gh release upload dev "$WEBZIP" --clobber
+
+  publish_apk:
+    needs: [publish_clip, android]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: build/android
       - name: Publish to the "dev" release (main only)
         # One fixed release: Releases -> dev -> tap the APK. version.json goes up LAST so a
         # phone never sees a build number before its APK is there.
-        if: github.ref == 'refs/heads/main'
         env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          APK="${GITHUB_REPOSITORY#*/}.apk"
           gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --title "Latest dev build" --notes "Rebuilt on every push to main."
           gh release upload dev build/android/$APK --clobber
           echo "{\"code\": ${{ github.run_number }}, \"sha\": \"${GITHUB_SHA::7}\"}" > version.json

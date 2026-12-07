@@ -56,3 +56,5 @@ and a newest-first log.
 
 ## Log (newest first)
 - 2026-11-26 19:55 UTC Claude: wrote this file (handoff refresh across every project).
+
+- 2026-12-07 Codex, T-045. Test, web and Android build jobs use a read-only repository token. Main publication jobs consume the same run's artifacts and keep the existing dev release names and APK-before-manifest ordering. Run `python3 tools/test_build_permissions.py` from the root to check the permission and publication boundaries. Independent review pending.
