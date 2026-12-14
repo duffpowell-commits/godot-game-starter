@@ -9,7 +9,7 @@ current state, live links, open PRs, the 8.5 plan + review scores, next steps, b
 and a newest-first log.
 
 ## Current state (2026-11-26, main `77354bb`)
-- This is the **starter template**, not a game. Godot 4.7.2 (4.7.x only; CI fails on drift),
+- This is the **starter template**, not a game. Godot 4.8 (4.8.x only; CI fails on drift),
   GDScript, portrait 540x960 base, Compatibility renderer, Android APK + web zip.
 - Milestone 0 (foundation) is done: items 1-19 in docs/MILESTONE0.md. A new game starts at Milestone 1.
 - Recent merges: #22-#24 Eyes (a cloud session drives the running game, docs/EYES.md), #25 Godot
@@ -39,7 +39,7 @@ and a newest-first log.
 3. Ideas waiting in QUEUE.md (Nov 22): installed-APK smoke test, bug-report replay, save migration test.
 
 ## Build and test (cloud sandbox)
-- Godot 4.7.2-stable Linux zip from GitHub releases -> `/usr/local/bin/godot`; fresh clone:
+- Godot 4.8-stable Linux zip from GitHub releases -> `/usr/local/bin/godot`; fresh clone:
   `godot --headless --path . --import`. Once per clone: `git config core.hooksPath .githooks`.
 - Before every push: `tools/test.sh` -> `TESTS PASS`, then `tools/autoplay.sh` -> `AUTOPLAY PASS`.
 - Eyes: `tools/eyes/setup.sh` once, then
