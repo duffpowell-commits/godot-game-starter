@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  GODOT_VERSION: 4.7.2-stable
+  GODOT_VERSION: 4.8-stable
 
 permissions:
   contents: read
@@ -37,9 +37,9 @@ jobs:
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
           unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
-          # 4.7.x only (Duff, Nov 25): fail if CI or the project drifts off 4.7.
-          godot --version | grep -q "^4\.7\." || { echo "Godot must be 4.7.x, got $(godot --version)"; exit 1; }
-          grep -q 'config/features=PackedStringArray("4.7"' project.godot || { echo "project.godot config/features must be 4.7"; exit 1; }
+          # 4.8.x only: fail if CI or the project drifts off 4.8.
+          godot --version | grep -q "^4\.8\." || { echo "Godot must be 4.8.x, got $(godot --version)"; exit 1; }
+          grep -q 'config/features=PackedStringArray("4.8"' project.godot || { echo "project.godot config/features must be 4.8"; exit 1; }
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ffmpeg >/dev/null   # update first: a stale runner index 404s (Nov 25)
       - name: Import
         run: timeout 300 godot --headless --path . --import || true
@@ -81,7 +81,7 @@ jobs:
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
           unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
-          godot --version | grep -q "^4\.7\." || { echo "Godot must be 4.7.x, got $(godot --version)"; exit 1; }
+          godot --version | grep -q "^4\.8\." || { echo "Godot must be 4.8.x, got $(godot --version)"; exit 1; }
           curl -fsSL --retry 5 --retry-all-errors -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz
           mkdir -p ~/.local/share/godot/export_templates
           unzip -q tpl.tpz -d /tmp/tpl
@@ -121,9 +121,9 @@ jobs:
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
           unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
-          # 4.7.x only (Duff, Nov 25): fail if CI or the project drifts off 4.7.
-          godot --version | grep -q "^4\.7\." || { echo "Godot must be 4.7.x, got $(godot --version)"; exit 1; }
-          grep -q 'config/features=PackedStringArray("4.7"' project.godot || { echo "project.godot config/features must be 4.7"; exit 1; }
+          # 4.8.x only: fail if CI or the project drifts off 4.8.
+          godot --version | grep -q "^4\.8\." || { echo "Godot must be 4.8.x, got $(godot --version)"; exit 1; }
+          grep -q 'config/features=PackedStringArray("4.8"' project.godot || { echo "project.godot config/features must be 4.8"; exit 1; }
           curl -fsSL --retry 5 --retry-all-errors -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz
           mkdir -p ~/.local/share/godot/export_templates
           unzip -q tpl.tpz -d /tmp/tpl
