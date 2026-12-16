@@ -21,6 +21,14 @@ blk 0 "same-name file elsewhere: Bash write allowed" '{"tool_name":"Bash","cwd":
 blk 0 "same path outside the project allowed" '{"tool_name":"Write","cwd":"/repo","tool_input":{"file_path":"/other/docs/HOOKS_PROOF_DUMMY.md","content":"x"}}'
 blk 2 "dummy reached from cwd docs/ is blocked" '{"tool_name":"Edit","cwd":"/repo/docs","tool_input":{"file_path":"HOOKS_PROOF_DUMMY.md"}}'
 blk 2 "unspaced redirect into the dummy is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"echo hi >./docs/../docs/HOOKS_PROOF_DUMMY.md"}}'
+# Codex re-review of e0efcf5, finding 4: only real write targets count, redirects parsed mid-word.
+blk 0 "reading the dummy into another file is allowed" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"cat docs/HOOKS_PROOF_DUMMY.md > notes/copy.md"}}'
+blk 2 "no-space append into the dummy is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"echo hi>>docs/HOOKS_PROOF_DUMMY.md"}}'
+blk 2 "stderr redirect into the dummy is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"ls 2>docs/HOOKS_PROOF_DUMMY.md"}}'
+blk 0 "copying the dummy elsewhere is allowed" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"cp docs/HOOKS_PROOF_DUMMY.md notes/copy.md"}}'
+blk 2 "copying over the dummy is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"cp notes/x.md docs/HOOKS_PROOF_DUMMY.md"}}'
+blk 0 "piping the dummy into tee elsewhere is allowed" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"cat docs/HOOKS_PROOF_DUMMY.md | tee notes/copy.md"}}'
+blk 2 "tee -a onto the dummy after another command is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"date && echo x | tee -a docs/HOOKS_PROOF_DUMMY.md"}}'
 blk 0 "bad input never blocks" 'not json'
 grep -q "BLOCK Edit on docs/HOOKS_PROOF_DUMMY.md" "$HOME/.studio-hooks/h0.log" && echo "PASS a block is logged" || { echo "FAIL a block is logged"; FAILS=$((FAILS+1)); }
 OUT=$(echo '{"session_id":"t1","cwd":"/repo"}' | python3 "$H/h0_stop_log.py"); RC=$?

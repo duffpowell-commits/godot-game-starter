@@ -49,6 +49,17 @@ gate 1 "gate: failed removal, then a later reopened event: stale duff-ok stays r
 gate 1 "gate: stale duff-ok on ready_for_review is red and removed" '{"judge_rc":1,"action":"ready_for_review","labels":["duff-ok"],"label_times":["2026-12-16T19:00:00Z"],'"$SEEN"'}' "label-removal-attempted"
 gate 1 "gate: can't tell when the head was pushed is red" '{"judge_rc":1,"action":"labeled","labels":["duff-ok"],"label_times":["2026-12-16T21:00:00Z"]}'
 
+# Re-review of e0efcf5, finding 3: label names come from raw API JSON through the production
+# parser (GitHub class) and are compared whole, never split on spaces.
+SUITES='"check_suites":"{\\"total_count\\":1,\\"check_suites\\":[{\\"head_branch\\":\\"pr-branch\\",\\"created_at\\":\\"2026-12-16T20:00:00Z\\"}]}"'
+EV_LATE='"events":"[{\\"event\\":\\"labeled\\",\\"label\\":{\\"name\\":\\"duff-ok\\"},\\"created_at\\":\\"2026-12-16T20:05:00Z\\"},{\\"event\\":\\"unlabeled\\",\\"label\\":{\\"name\\":\\"duff-ok\\"},\\"created_at\\":\\"2026-12-16T20:10:00Z\\"}]"'
+gate 1 "raw API: duff-ok removed, multi-word 'needs duff-ok review' left: red" '{"judge_rc":1,"action":"unlabeled","gh":{"labels":"[{\"name\":\"needs duff-ok review\"},{\"name\":\"needs-codex-review\"}]",'"$EV_LATE"','"$SUITES"'}}' "needs Duff's duff-ok label"
+gate 1 "raw API: label 'not duff-ok' alone is not approval" '{"judge_rc":1,"action":"labeled","gh":{"labels":"[{\"name\":\"not duff-ok\"}]",'"$EV_LATE"','"$SUITES"'}}'
+gate 0 "raw API: exact duff-ok added after this head is green" '{"judge_rc":1,"action":"labeled","gh":{"labels":"[{\"name\":\"needs-codex-review\"},{\"name\":\"duff-ok\"}]",'"$EV_LATE"','"$SUITES"'}}'
+gate 1 "raw API: removal reported ok but duff-ok still listed: loud red" '{"judge_rc":1,"action":"synchronize","gh":{"labels":"[{\"name\":\"duff-ok\"}]","labels_after_delete":"[{\"name\":\"duff-ok\"}]",'"$EV_LATE"','"$SUITES"'}}' "REVOCATION FAILED"
+gate 1 "raw API: removal leaves only a multi-word label: red, not revocation failure" '{"judge_rc":1,"action":"synchronize","gh":{"labels":"[{\"name\":\"duff-ok\"},{\"name\":\"needs duff-ok review\"}]","labels_after_delete":"[{\"name\":\"needs duff-ok review\"}]",'"$EV_LATE"','"$SUITES"'}}' "duff-ok removed"
+gate 1 "raw API: suite only on another branch: can't confirm head, red" '{"judge_rc":1,"action":"labeled","head_ref":"other","gh":{"labels":"[{\"name\":\"duff-ok\"}]",'"$EV_LATE"','"$SUITES"'}}' "Can't confirm"
+
 # Codex finding 1: the deciding workflow must be main's (pull_request_target), run no PR code or
 # PR tests, have no fallback to the PR's judge, and never swallow a label-delete error.
 WF="$SRC/.github/workflows/protected_paths.yml"
