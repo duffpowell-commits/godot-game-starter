@@ -13,7 +13,16 @@ Keep it portable so it survives an engine change:
   its licence in `assets/models/SOURCES.md`.
 - Movement numbers (speeds, jump height, timings) live as plain constants at the top of the
   character script.
-- Characters under ~5k triangles each so several fit on a phone.
+- Budget **35,000 exported triangles per standard hero** in most games, including phone games.
+  An optional **70,000-triangle showcase hero** requires a representative whole-scene benchmark
+  on the target phone that passes the [scene and phone gates](05-performance.md). Include the
+  other visible characters, environment and effects in that measurement.
+- Use lighter levels of detail (LODs) where distance, crowd density or the device calls for them.
+  Roughly 5,000 triangles is appropriate for crowded NPCs. Use the shared skeleton, scale and
+  real clips across character LODs.
+- Preserve original high-detail source masters (such as the roughly 1.6M-triangle fox) outside
+  runtime exports. Slop Wars may benchmark the graphics ceiling in its scoped prototype.
+  Shipping assets must independently pass the existing whole-scene and phone gates.
 - **Normalise every imported model:** 1 unit = 1 metre, root scale 1 (watch for 100x centimetre
   roots), feet on y = 0, facing the same way as the template mannequin (glTF +Z forward; the
   character script turns it). Check: `test_models_portable` asserts height, feet and facing.

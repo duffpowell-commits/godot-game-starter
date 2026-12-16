@@ -35,3 +35,15 @@ Downloads use `curl -fsSL --retry 5` (a failed download once unzipped an HTML er
 After an engine upgrade, delete `.godot/imported/` (or Project -> Reimport): a cache from the old
 version left the mannequin's mesh unlinked from its skeleton (T-pose). `Character3D` re-links it
 and the bot's `SKIN PASS` catches it.
+
+## Decision and release evidence
+
+Bind each decision explicitly to a stable project ID, task ID, exact PR/build/SHA where applicable,
+and evidence ID. Check the association at display and approval time. Missing, conflicting or
+ambiguous associations quarantine the card and disable approval. Deduplicate identical decisions.
+Display aliases preserve stored IDs and permissions. Row order and timestamps cannot establish identity.
+
+At release handoff, link the exact CI run, candidate artifact and checksum, target channel, test
+and independent review evidence, applicable owner authorization and device/install or live-version
+verification. Record candidate, approved and released as distinct states. A passing artifact alone
+does not authorize publication.

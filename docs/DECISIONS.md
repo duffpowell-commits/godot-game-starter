@@ -1,5 +1,22 @@
 # Decisions log (catch-up file for Claude, Grok and any agent)
 
+## 2026-12-06 — Studio standards revision 2026-12-06.1
+
+Duff approved the seven changes and clarified the mesh tiers after comparing the actual 35k,
+70k and 1.68M renders. This candidate builds on `43276f237c3a086a3d9815eca8359e3c599698ef`.
+Protected adoption in the starter awaits Duff's exact-head approval and review. Consumer adoption
+is tracked separately in the [versioned handoff table](HANDOFF.md#standards-revision-2026-12-061).
+
+| Decision | Why it changed |
+|---|---|
+| Define measurable acceptance before claiming | The fox comparison answered a silhouette question while four-character device FPS remained unknown. Write each pass condition and its required evidence up front. |
+| Bind decisions to explicit evidence IDs | A Home card paired one project's build with another project's art comparison. Verify the project, task and candidate on the referenced evidence before enabling approval. |
+| Lock the approved art reference | The original fox provides the silhouette and facial detail used to judge the reductions. Preserve its identity, revision and matched views so a later pass can detect drift. |
+| Budget exported meshes by role | The 35k reduction preserved the silhouette of the editable 1.68M master in the render comparison. Use 35k for a normal hero. Allow 70k for a showcase hero when a representative whole-scene device benchmark passes. Use lighter crowd LODs where useful. Preserve the master outside runtime so later edits retain the original detail. Slop Wars scene and phone benchmarks are pending. |
+| Consolidate overlapping candidates | Multiple drafts can contain unique fixes. Check the base, diff and test evidence before declaring a successor or retiring earlier work. |
+| Acknowledge handoffs and checkpoint the head | The Hunter subtitle task shared a file with an open candidate. Recording file ownership, the exact head and the handoff condition lets a second builder resume without overlapping edits. |
+| Verify release evidence separately | A passing PR artifact proves that candidate built. The release record also needs the authorized channel, artifact identity and an install or live-version check to establish what users received. |
+
 ## 2026-11-25 — Godot 4.7.x only, enforced in CI
 Duff, Nov 25: "Lets only build on 4.7." Audit the same day: every game repo (starter, Hunter, DuffQuest,
 Lethemoor, Rush, Chaos, Pocket Fight) is already on 4.7.2 in CI and `config/features`.

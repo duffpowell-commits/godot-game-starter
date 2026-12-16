@@ -9,3 +9,14 @@
   seams/repeats in code.
 - Small images go into atlases (05-performance.md).
 Checks: `test_models_portable`, `test_texture_imports_explicit`.
+
+## Reference lock and asset budget
+
+Record the approved reference ID, revision or digest, permitted use and approver before modeling.
+Keep the original intact and use matched camera, pose and lighting for silhouette comparisons.
+If a replacement reference changes the intended look, obtain the applicable art decision first.
+
+Budget each LOD's triangles, texture count, dimensions, format, resident memory and exported file
+size before authoring. Record targets, maxima and actual exported values separately. Verify rig
+and scale on import, then show representative animated poses and joint deformations beside the
+reference. Link the four-character device run required by [performance](05-performance.md).
