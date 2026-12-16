@@ -1,0 +1,61 @@
+# Protected paths (Studio Hooks scope v1, milestone H0, Dec 16, 2026): a PR that touches the build
+# workflow, signing/, export_presets.cfg or this check's own files gets a red `protected-paths` check
+# until Duff adds the `duff-ok` label (agents never add it). With branch protection requiring this
+# check on main, a red PR can't merge. Runs on every PR (no path filter) so a clean PR goes green
+# and the required check is never missing. The judge is main's copy of tools/protected_paths.py
+# when main has one, so a PR can't loosen its own check. A new push that still touches protected
+# paths drops duff-ok, so Duff approves each version he sees (same as rule-lock).
+name: protected-paths
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+jobs:
+  protected-paths:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Self-tests (judge + studio plugin hooks)
+        run: sh tools/test_protected_paths.sh && sh tools/test_studio_plugin.sh
+      - name: Protected paths need Duff's duff-ok label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          if git cat-file -e "$BASE:tools/protected_paths.py" 2>/dev/null; then
+            git show "$BASE:tools/protected_paths.py" > /tmp/protected_paths.py
+          else
+            cp tools/protected_paths.py /tmp/protected_paths.py
+          fi
+          set +e
+          hits=$(python3 /tmp/protected_paths.py "$BASE" "$SHA"); rc=$?
+          set -e
+          echo "head $SHA"
+          echo "$hits"
+          has_ok=no
+          echo ",$LABELS," | grep -qi ",duff-ok," && has_ok=yes
+          if [ "$rc" != 0 ] && [ "$has_ok" = yes ] && [ "$ACTION" = synchronize ]; then
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/duff-ok" >/dev/null || true
+            has_ok=no
+            echo "New push still touches protected paths: duff-ok removed, Duff re-approves this version."
+          fi
+          if [ "$rc" = 0 ]; then
+            echo "protected-paths: clean"; exit 0
+          elif [ "$rc" = 1 ] && [ "$has_ok" = yes ]; then
+            echo "protected-paths: touched, approved by Duff (duff-ok)"; exit 0
+          elif [ "$rc" = 1 ]; then
+            echo "::error::Touches protected paths (above): needs Duff's duff-ok label"; exit 1
+          else
+            echo "::error::Protected-paths judge errored (exit $rc): counts as touched"; exit 1
+          fi

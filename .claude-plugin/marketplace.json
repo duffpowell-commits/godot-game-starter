@@ -1,0 +1,11 @@
+{
+  "name": "3eyedfox-studio",
+  "owner": { "name": "Duff Powell" },
+  "plugins": [
+    {
+      "name": "studio-hooks",
+      "source": "./studio-plugin",
+      "description": "3 Eyed Fox studio hooks. H0 proof only: blocks edits to one dummy file and logs every Stop."
+    }
+  ]
+}
