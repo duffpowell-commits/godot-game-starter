@@ -3,20 +3,26 @@
 # Proves the scripts behave; it does NOT prove the plugin fires in a project thread (that's Duff's
 # live test, see the H0 PR). Usage: tools/test_studio_plugin.sh -> last line STUDIO PLUGIN PASS
 SRC=$(cd "$(dirname "$0")/.." && pwd); H="$SRC/studio-plugin/hooks"
-export HOME=$(mktemp -d)
+export HOME=$(mktemp -d) CLAUDE_PROJECT_DIR=/repo
 FAILS=0
 blk() {  # blk <want exit> <label> <json>
   echo "$3" | python3 "$H/h0_block_dummy.py" 2>/dev/null; RC=$?
   if [ "$RC" = "$1" ]; then echo "PASS $2"; else echo "FAIL $2 (exit $RC)"; FAILS=$((FAILS+1)); fi
 }
-blk 2 "Edit on the dummy is blocked" '{"tool_name":"Edit","tool_input":{"file_path":"/repo/docs/HOOKS_PROOF_DUMMY.md"}}'
-blk 2 "Write on the dummy is blocked" '{"tool_name":"Write","tool_input":{"file_path":"docs/HOOKS_PROOF_DUMMY.md","content":"x"}}'
-blk 2 "Bash redirect into the dummy is blocked" '{"tool_name":"Bash","tool_input":{"command":"echo hi >> docs/HOOKS_PROOF_DUMMY.md"}}'
-blk 2 "sed -i on the dummy is blocked" '{"tool_name":"Bash","tool_input":{"command":"sed -i s/a/b/ docs/HOOKS_PROOF_DUMMY.md"}}'
-blk 0 "reading the dummy is allowed" '{"tool_name":"Bash","tool_input":{"command":"cat docs/HOOKS_PROOF_DUMMY.md"}}'
-blk 0 "editing another file is allowed" '{"tool_name":"Edit","tool_input":{"file_path":"docs/HANDOFF.md"}}'
+blk 2 "Edit on the dummy is blocked" '{"tool_name":"Edit","cwd":"/repo","tool_input":{"file_path":"/repo/docs/HOOKS_PROOF_DUMMY.md"}}'
+blk 2 "Write on the dummy is blocked" '{"tool_name":"Write","cwd":"/repo","tool_input":{"file_path":"docs/HOOKS_PROOF_DUMMY.md","content":"x"}}'
+blk 2 "Bash redirect into the dummy is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"echo hi >> docs/HOOKS_PROOF_DUMMY.md"}}'
+blk 2 "sed -i on the dummy is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"sed -i s/a/b/ docs/HOOKS_PROOF_DUMMY.md"}}'
+blk 0 "reading the dummy is allowed" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"cat docs/HOOKS_PROOF_DUMMY.md"}}'
+blk 0 "editing another file is allowed" '{"tool_name":"Edit","cwd":"/repo","tool_input":{"file_path":"docs/HANDOFF.md"}}'
+# Codex finding 4: exact project-relative path only, never the bare name.
+blk 0 "same-name file elsewhere: Edit allowed" '{"tool_name":"Edit","cwd":"/repo","tool_input":{"file_path":"notes/HOOKS_PROOF_DUMMY.md"}}'
+blk 0 "same-name file elsewhere: Bash write allowed" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"echo x > notes/HOOKS_PROOF_DUMMY.md"}}'
+blk 0 "same path outside the project allowed" '{"tool_name":"Write","cwd":"/repo","tool_input":{"file_path":"/other/docs/HOOKS_PROOF_DUMMY.md","content":"x"}}'
+blk 2 "dummy reached from cwd docs/ is blocked" '{"tool_name":"Edit","cwd":"/repo/docs","tool_input":{"file_path":"HOOKS_PROOF_DUMMY.md"}}'
+blk 2 "unspaced redirect into the dummy is blocked" '{"tool_name":"Bash","cwd":"/repo","tool_input":{"command":"echo hi >./docs/../docs/HOOKS_PROOF_DUMMY.md"}}'
 blk 0 "bad input never blocks" 'not json'
-grep -q "BLOCK Edit on HOOKS_PROOF_DUMMY.md" "$HOME/.studio-hooks/h0.log" && echo "PASS a block is logged" || { echo "FAIL a block is logged"; FAILS=$((FAILS+1)); }
+grep -q "BLOCK Edit on docs/HOOKS_PROOF_DUMMY.md" "$HOME/.studio-hooks/h0.log" && echo "PASS a block is logged" || { echo "FAIL a block is logged"; FAILS=$((FAILS+1)); }
 OUT=$(echo '{"session_id":"t1","cwd":"/repo"}' | python3 "$H/h0_stop_log.py"); RC=$?
 if [ "$RC" = 0 ] && echo "$OUT" | python3 -c 'import json,sys; m=json.load(sys.stdin)["systemMessage"]; assert "Stop log" in m and "t1" in m'; then
   echo "PASS Stop prints a systemMessage and exits 0"; else echo "FAIL Stop output (exit $RC: $OUT)"; FAILS=$((FAILS+1)); fi

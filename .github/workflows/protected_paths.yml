@@ -1,61 +1,60 @@
 # Protected paths (Studio Hooks scope v1, milestone H0, Dec 16, 2026): a PR that touches the build
-# workflow, signing/, export_presets.cfg or this check's own files gets a red `protected-paths` check
-# until Duff adds the `duff-ok` label (agents never add it). With branch protection requiring this
-# check on main, a red PR can't merge. Runs on every PR (no path filter) so a clean PR goes green
-# and the required check is never missing. The judge is main's copy of tools/protected_paths.py
-# when main has one, so a PR can't loosen its own check. A new push that still touches protected
-# paths drops duff-ok, so Duff approves each version he sees (same as rule-lock).
+# workflow, signing/, export_presets.cfg or this check's own files gets a red `protected-paths` result
+# on its exact head commit until Duff adds the `duff-ok` label (agents never add it). With branch
+# protection requiring this check on main, a red PR can't merge. Runs on every PR (no path filter).
+#
+# Trusted by construction (Codex review of PR #33, finding 1):
+# - Trigger is pull_request_target, so GitHub runs THIS FILE AS IT IS ON MAIN, never the PR's copy.
+# - It checks out main (github.sha), never the PR, and runs main's judge + gate. The PR's commit is
+#   only fetched as git objects for `git diff`; none of its code runs here.
+# - No fallback: if main's judge or gate is missing or unreadable, the result is red.
+# - PR self-tests run in a separate, non-deciding workflow (protected_paths_selftest.yml).
+# - The result is posted as commit status `protected-paths` on the exact PR head SHA.
+# - duff-ok only counts if Duff added it after this head was pushed; a failed label removal is a
+#   loud red, never ignored (tools/protected_paths_gate.py).
+# Bootstrap: until this file is on main, pull_request_target has nothing to run, so PRs get no
+# protected-paths result (missing = not green). Once merged, main judges every PR.
 name: protected-paths
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 permissions:
   contents: read
   issues: write
   pull-requests: read
+  statuses: write
+  checks: read
+concurrency:
+  group: protected-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
 jobs:
   protected-paths:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE: ${{ github.event.pull_request.base.sha }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      ACTION: ${{ github.event.action }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out main's rules (never the PR's code)
+        uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
-      - name: Self-tests (judge + studio plugin hooks)
-        run: sh tools/test_protected_paths.sh && sh tools/test_studio_plugin.sh
-      - name: Protected paths need Duff's duff-ok label
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          PR: ${{ github.event.pull_request.number }}
-          ACTION: ${{ github.event.action }}
+      - name: Judge with main's judge and gate
         run: |
-          if git cat-file -e "$BASE:tools/protected_paths.py" 2>/dev/null; then
-            git show "$BASE:tools/protected_paths.py" > /tmp/protected_paths.py
-          else
-            cp tools/protected_paths.py /tmp/protected_paths.py
-          fi
-          set +e
-          hits=$(python3 /tmp/protected_paths.py "$BASE" "$SHA"); rc=$?
-          set -e
-          echo "head $SHA"
-          echo "$hits"
-          has_ok=no
-          echo ",$LABELS," | grep -qi ",duff-ok," && has_ok=yes
-          if [ "$rc" != 0 ] && [ "$has_ok" = yes ] && [ "$ACTION" = synchronize ]; then
-            gh api -X DELETE "repos/$REPO/issues/$PR/labels/duff-ok" >/dev/null || true
-            has_ok=no
-            echo "New push still touches protected paths: duff-ok removed, Duff re-approves this version."
-          fi
-          if [ "$rc" = 0 ]; then
-            echo "protected-paths: clean"; exit 0
-          elif [ "$rc" = 1 ] && [ "$has_ok" = yes ]; then
-            echo "protected-paths: touched, approved by Duff (duff-ok)"; exit 0
-          elif [ "$rc" = 1 ]; then
-            echo "::error::Touches protected paths (above): needs Duff's duff-ok label"; exit 1
-          else
-            echo "::error::Protected-paths judge errored (exit $rc): counts as touched"; exit 1
-          fi
+          set -eu
+          test -f tools/protected_paths.py && test -f tools/protected_paths_gate.py || {
+            echo "::error::main's protected-paths judge/gate missing: fails closed"; exit 1; }
+          git fetch --no-tags origin "$SHA"
+          python3 -I tools/protected_paths_gate.py --repo "$REPO" --pr "$PR" --base "$BASE" \
+            --head "$SHA" --head-ref "$HEAD_REF" --action "$ACTION"
+      - name: Fail closed (anything above broke before a result was posted)
+        if: failure()
+        run: |
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f state=failure -f context=protected-paths \
+            -f description="protected-paths failed closed; see the run log" >/dev/null || true

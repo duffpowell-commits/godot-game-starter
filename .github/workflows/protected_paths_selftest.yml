@@ -1,0 +1,16 @@
+# Self-tests for the protected-paths judge/gate and the studio plugin hooks, run on the PR's own
+# code. NOT the deciding check: protected_paths.yml (pull_request_target, main's copy) decides.
+# Kept separate so a PR's tests can never change or stand in for the protected-paths result.
+name: protected-paths-selftest
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  protected-paths-selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-tests (judge + gate + studio plugin hooks)
+        run: sh tools/test_protected_paths.sh && sh tools/test_studio_plugin.sh
