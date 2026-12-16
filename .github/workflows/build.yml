@@ -1,4 +1,5 @@
 name: build
+# H0 protected-paths test: this one-line comment must turn protected-paths red. Never merge.
 
 # Every push to main (and every PR): parse every script, run the rule tests, play the whole
 # flow with the autoplay bot (screenshots in the run's "renders" artifact), then build a
