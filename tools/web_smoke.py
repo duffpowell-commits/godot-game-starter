@@ -95,8 +95,10 @@ def main():
                         last = canvas.screenshot()
                         reason = blank_reason(last)
                         if reason is None:
-                            print("ok first non-blank frame after %.1fs (canvas %dx%d)"
-                                  % (a.timeout - (deadline - time.time()), box["width"], box["height"]))
+                            from PIL import Image
+                            fw, fh = Image.open(io.BytesIO(last)).size  # the frame judged, not an earlier box
+                            print("ok first non-blank frame after %.1fs (judged frame %dx%d)"
+                                  % (a.timeout - (deadline - time.time()), fw, fh))
                             break
                 time.sleep(1.0)
             browser.close()
