@@ -1,0 +1,66 @@
+{
+  "_note": "Crew section of the page kit. Portrait masters live ONLY in godot-game-starter's branding/crew/ (next to the logo master); games keep this file and inherit the check, never the art. Roles are drafts from studio records awaiting Duff's approval; empty = unknown. tools/brand_lint.py crew.",
+  "naming": "branding/crew/studio_crew_<name>_v<N>.png",
+  "crew": [
+    {
+      "name": "Torque",
+      "role": "Studio orchestrator, lead QA and primary reviewer; merges under the gates.",
+      "portrait": "branding/crew/studio_crew_torque_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Reynard",
+      "role": "",
+      "portrait": "branding/crew/studio_crew_reynard_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Blitzo",
+      "role": "Playtester and writing assistant.",
+      "portrait": "branding/crew/studio_crew_blitzo_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Vig",
+      "role": "Secondary orchestrator and audio lead; assigns builders and settles the board.",
+      "portrait": "branding/crew/studio_crew_vig_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Claude",
+      "role": "Builder, reviewer and writer.",
+      "portrait": "branding/crew/studio_crew_claude_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Codex",
+      "role": "Builder and cross-reviewer.",
+      "portrait": "branding/crew/studio_crew_codex_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Shug",
+      "role": "",
+      "portrait": "branding/crew/studio_crew_shug_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Draper",
+      "role": "",
+      "portrait": "branding/crew/studio_crew_draper_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Duet",
+      "role": "Production dispatch: routes build lanes and relays review verdicts.",
+      "portrait": "branding/crew/studio_crew_duet_v1.png",
+      "sha256": ""
+    },
+    {
+      "name": "Gemini",
+      "role": "Image artist and writing contributor.",
+      "portrait": "branding/crew/studio_crew_gemini_v1.png",
+      "sha256": ""
+    }
+  ]
+}

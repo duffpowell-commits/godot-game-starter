@@ -1,0 +1,65 @@
+{
+  "naming": "branding/crew/studio_crew_<name>_v<N>.png",
+  "crew": [
+    {
+      "name": "Torque",
+      "role": "Fixture role for Torque",
+      "portrait": "branding/crew/studio_crew_torque_v1.png",
+      "sha256": "ffe48295138d2fb5e119398b350f054513382402459495b58fd505fe883b80b1"
+    },
+    {
+      "name": "Reynard",
+      "role": "Fixture role for Reynard",
+      "portrait": "branding/crew/studio_crew_reynard_v1.png",
+      "sha256": "315b551bca96b8dc6c8bf7a0eeefa1a4bfa6dfb887cc7e649a8c50376b684950"
+    },
+    {
+      "name": "Blitzo",
+      "role": "Fixture role for Blitzo",
+      "portrait": "branding/crew/studio_crew_blitzo_v1.png",
+      "sha256": "3dfb4d41ea66dabda773251bac2ea730f5417dfee170c3b8a6f21cf2adeb8cf4"
+    },
+    {
+      "name": "Vig",
+      "role": "Fixture role for Vig",
+      "portrait": "branding/crew/studio_crew_vig_v1.png",
+      "sha256": "0fc0dcc2831820a0ed851d4ec4203062eea46bbd05f2d8325cd4b56478b814f9"
+    },
+    {
+      "name": "Claude",
+      "role": "Fixture role for Claude",
+      "portrait": "branding/crew/studio_crew_claude_v1.png",
+      "sha256": "978a9c4b2415d7b77c88422d90dcf57773f4c0136c0e5211df3fadaad99582eb"
+    },
+    {
+      "name": "Codex",
+      "role": "Fixture role for Codex",
+      "portrait": "branding/crew/studio_crew_codex_v1.png",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "name": "Shug",
+      "role": "Fixture role for Shug",
+      "portrait": "branding/crew/studio_crew_shug_v1.png",
+      "sha256": "24aaf2e330c5aaf976364c79f3d5a93163c5151e853f3875e4c09246131bd9a1"
+    },
+    {
+      "name": "Draper",
+      "role": "Fixture role for Draper",
+      "portrait": "branding/crew/studio_crew_draper_v1.png",
+      "sha256": "d02d5fe86a65890ae7f8fea8409e932fab84a429a99e4ad1f97f53c17e7046c1"
+    },
+    {
+      "name": "Duet",
+      "role": "Fixture role for Duet",
+      "portrait": "branding/crew/studio_crew_duet_v1.png",
+      "sha256": "76498430cf42377a13df52ab503dc91171deb4649742acff8a8c212f898b45c6"
+    },
+    {
+      "name": "Gemini",
+      "role": "Fixture role for Gemini",
+      "portrait": "branding/crew/studio_crew_gemini_v1.png",
+      "sha256": "886ebaf27460b31e10c3fee085725e5e0c25f6d49b641dbbb5e145c4bc3ec2e6"
+    }
+  ]
+}
