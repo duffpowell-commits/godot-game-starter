@@ -21,6 +21,9 @@ case_ 0 "BRAND PAGEKIT PASS" "pagekit: complete kit passes" $L pagekit --root $B
 case_ 1 "has 9 tags, needs exactly 10" "pagekit: 9 tags fails" $L pagekit --root $B/pk_fail_tags
 case_ 1 "cover.png is 640x640, needs 630x500" "pagekit: wrong cover size fails" $L pagekit --root $B/pk_fail_cover
 case_ 1 "has 2 phone-size screenshots" "pagekit: 2 phone shots (+1 landscape) fails" $L pagekit --root $B/pk_fail_shots
+case_ 1 "description.md is missing or empty" "pagekit: emptied description (Markdown-only change) fails" $L pagekit --root $B/pk_fail_empty_description
+case_ 1 "cover.png can't be decoded" "pagekit: truncated cover (header only) fails" $L pagekit --root $B/pk_fail_truncated_cover
+case_ 1 "has 2 phone-size screenshots" "pagekit: truncated screenshot isn't counted" $L pagekit --root $B/pk_fail_truncated_shot
 # 2. Logo canonical (a tiny stand-in master, so fixtures don't copy the real logo)
 C="--repo mygame --canonical-file $B/canonical_logo.webp"
 case_ 0 "BRAND LOGO PASS" "logo: identical to the master passes" $L logo --root $B/logo_pass $C

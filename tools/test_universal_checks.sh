@@ -25,9 +25,17 @@ case_ 1 "no SHA-256 pin" "signing: missing sha256 pin fails" python3 tools/check
 case_ 0 "PACKAGE CHECK PASS" "package: preset matches declared package passes" python3 tools/check_package.py --root $F/pkg_pass --repo mygame
 case_ 1 "template default unique_name com.duffpowell.starter" "package: template default (Rush) fails" python3 tools/check_package.py --root $F/pkg_fail_default --repo mygame
 case_ 1 "does not match the declared package" "package: preset for another game fails" python3 tools/check_package.py --root $F/pkg_fail_mismatch --repo mygame
+case_ 0 "declared package: com.studio3idfox.mygame (from repo name" "package: default is com.studio3idfox.<game> (issue #39)" python3 tools/check_package.py --root $F/pkg_pass --repo mygame
+case_ 0 "PACKAGE CHECK PASS" "package: shipped package kept via GAME_PACKAGE passes" python3 tools/check_package.py --root $F/pkg_pass_shipped --repo mygame
+case_ 1 "is the starter's own" "package: inherited starter GAME_PACKAGE fails" python3 tools/check_package.py --root $F/pkg_fail_inherited_starter --repo mygame
+case_ 1 "no segment may start with a digit" "package: digit-start repo name fails (declare GAME_PACKAGE)" python3 tools/check_package.py --root $F/pkg_fail_digit --repo 3dgame
 # 4. Gate B receipt verify
 case_ 0 "RECEIPT VERIFY PASS" "receipt: matching size + sha256 passes" python3 tools/receipt.py verify $F/receipt/receipt_pass.json $F/receipt/artifact.apk
 case_ 1 "sha256 is" "receipt: tampered sha256 fails" python3 tools/receipt.py verify $F/receipt/receipt_fail_tampered.json $F/receipt/artifact.apk
+case_ 1 "two files given named game.apk" "receipt: same-name files fail (mismatched one first)" python3 tools/receipt.py verify $F/receipt/receipt_dup_b.json $F/receipt/dup_a/game.apk $F/receipt/dup_b/game.apk
+case_ 1 "two files given named game.apk" "receipt: same-name files fail (matching one first)" python3 tools/receipt.py verify $F/receipt/receipt_dup_b.json $F/receipt/dup_b/game.apk $F/receipt/dup_a/game.apk
+case_ 1 "receipt lists artifact.apk more than once" "receipt: duplicate receipt entries fail" python3 tools/receipt.py verify $F/receipt/receipt_fail_dup_entries.json $F/receipt/artifact.apk
+case_ 1 "duplicate file name(s) game.apk" "receipt: make refuses same-name files" python3 tools/receipt.py make $F/receipt/dup_a/game.apk $F/receipt/dup_b/game.apk
 # 5. Repo doctor (Discussion #1): one passing repo, one failing repo per finding kind
 D="python3 tools/repo_doctor.py --repo mygame"
 case_ 0 "REPO DOCTOR PASS" "doctor: clean game repo passes" $D --root $F/doctor_pass --signing-dir $F/sig_pass
@@ -40,6 +48,8 @@ case_ 1 "fail-open: unlock.sh succeeds with KEYSTONE_PASS unset" "doctor: fail-o
 if [ "$1" != "--no-web" ]; then
   case_ 0 "WEB SMOKE PASS" "web: canvas with a real first frame passes" python3 tools/web_smoke.py $F/web_pass --timeout 20
   case_ 1 "one colour" "web: canvas-dead page (Lethemoor) fails" python3 tools/web_smoke.py $F/web_fail_blank --timeout 8
+  case_ 1 "one colour" "web: dead canvas behind a gradient loading overlay fails" python3 tools/web_smoke.py $F/web_fail_overlay --timeout 8
+  case_ 1 "one colour" "web: dead canvas with a CSS gradient background fails" python3 tools/web_smoke.py $F/web_fail_css_background --timeout 8
 else
   echo "SKIP web smoke fixtures (--no-web)"
 fi

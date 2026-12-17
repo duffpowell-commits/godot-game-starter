@@ -1,8 +1,17 @@
 # Start a new game from this template (all from the phone)
 
 1. On github.com (phone browser), open `duffpowell-commits/godot-game-starter` -> **Use this
-   template** -> Create a new repository. Name it after the game (that becomes the APK name and the
-   package `com.duffpowell.<name>`). Public keeps Actions free.
+   template** -> Create a new repository. Name it after the game: that becomes the APK name and the
+   package `com.studio3idfox.<name>` (Duff's studio pattern, Dec 17 2026; e.g. Slop Wars is
+   `com.studio3idfox.slopwars`). Public keeps Actions free.
+   - **Settle the package before the first signed build: it is permanent once an APK ships.**
+   - No package segment may start with a digit (that's why the brand segment is `studio3idfox`).
+     A game name that starts with one needs its package written in `GAME_PACKAGE` (one line).
+   - Delete the starter's `GAME_PACKAGE` file in the new repo: it holds the starter's own package
+     (`com.duffpowell.godotgamestarter`, kept because it already shipped), and CI fails a game that
+     still declares it. A game whose package already shipped under another name keeps that name in
+     `GAME_PACKAGE`. Check: `python3 tools/check_package.py` -> `PACKAGE CHECK PASS`.
+   - The coding AI then sets `package/unique_name` in export_presets.cfg to that package.
 2. In the new repo add the `KEYSTONE_PASS` secret, same passphrase as every game (docs/SIGNING.md).
 3. Tell your coding AI (Claude or Grok): "read AGENTS.md and set up <game>". It renames `config/name` in
    project.godot, fills docs/PITCH.md (game-greenlight), rewrites CLAUDE.md's top, and starts
