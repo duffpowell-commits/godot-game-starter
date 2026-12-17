@@ -7,17 +7,23 @@ Usage: python3 tools/check_package.py [--root DIR] [--repo NAME]
 Last line: PACKAGE CHECK PASS, or PACKAGE CHECK FAIL: <reason> with exit 1.
 
 The repo's declared game package is:
-  - the first line of GAME_PACKAGE in --root, if that file exists (for a game whose installed
-    package predates this rule), else
-  - com.duffpowell.<slug>, slug = repo name lowercased with everything but a-z0-9 removed
-    (a leading digit gets a "g"): the rule build.yml has always used.
-Fails if the Android preset's package/unique_name differs from it, or if either is the template
-default com.duffpowell.starter (Rush shipped that from its preset). CI exports the preset as-is,
+  - the first line of GAME_PACKAGE in --root, if that file exists: for a game whose package
+    already shipped (a package is permanent once an APK ships under it), else
+  - com.studio3idfox.<slug> (Duff's studio pattern, starter issue #39, Dec 17 2026), slug = the repo
+    name lowercased with everything but a-z0-9 removed. No package segment may start with a digit
+    (why the brand segment is "studio3idfox"), so a repo whose slug starts with one must declare
+    GAME_PACKAGE instead of getting an invented prefix.
+Fails if the Android preset's package/unique_name differs from it, if either is the template default
+com.duffpowell.starter (Rush shipped that from its preset), or if a repo other than the starter
+declares the starter's own package (an inherited GAME_PACKAGE is a template leftover). CI exports the preset as-is,
 so what passes here is what the APK carries; build.yml also checks the APK's package with aapt.
 """
 import argparse, os, re, subprocess, sys
 
 DEFAULT = "com.duffpowell.starter"
+STUDIO = "com.studio3idfox"
+STARTER_REPO = "godot-game-starter"
+STARTER_PKGS = {"com.duffpowell.godotgamestarter", STUDIO + ".godotgamestarter"}
 JAVA_PKG = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 
 
@@ -39,10 +45,11 @@ def repo_name(root):
 
 
 def slug_package(name):
+    """com.studio3idfox.<slug>, or None when the slug is empty or starts with a digit."""
     slug = re.sub(r"[^a-z0-9]", "", name.lower())
-    if slug[:1].isdigit():
-        slug = "g" + slug
-    return "com.duffpowell." + slug
+    if not slug or slug[0].isdigit():
+        return None
+    return STUDIO + "." + slug
 
 
 def android_unique_names(cfg_text):
@@ -72,17 +79,24 @@ def main():
     cfg = os.path.join(a.root, "export_presets.cfg")
     if not os.path.isfile(cfg):
         return fail("no export_presets.cfg in %s" % a.root)
+    repo = a.repo or repo_name(a.root)
     declared_file = os.path.join(a.root, "GAME_PACKAGE")
     if os.path.isfile(declared_file):
         declared, source = open(declared_file).read().strip().splitlines()[0].strip(), "GAME_PACKAGE"
     else:
-        repo = a.repo or repo_name(a.root)
         if not repo:
             return fail("can't tell the repo name (pass --repo, or add GAME_PACKAGE)")
         declared, source = slug_package(repo), "repo name %r" % repo
+        if declared is None:
+            return fail("repo name %r gives no valid package: no segment may start with a digit; "
+                        "declare it in GAME_PACKAGE (e.g. %s.<name>)" % (repo, STUDIO))
     print("declared package: %s (from %s)" % (declared, source))
     if not JAVA_PKG.match(declared):
-        return fail("declared package %r is not a valid Android package name" % declared)
+        return fail("declared package %r is not a valid Android package name "
+                    "(lowercase segments, none starting with a digit)" % declared)
+    if declared in STARTER_PKGS and (repo or "").lower() != STARTER_REPO:
+        return fail("declared package %s is the starter's own; a game made from the template must "
+                    "declare its own (delete GAME_PACKAGE for %s.<game>)" % (declared, STUDIO))
     if declared == DEFAULT:
         return fail("declared package is the template default %s; give the game its own" % DEFAULT)
     names = android_unique_names(open(cfg).read())
