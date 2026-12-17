@@ -16,6 +16,11 @@ def main():
     }
     for name, job in jobs.items():
         permissions = job.get("permissions", workflow.get("permissions"))
+        if name == "receipt":  # Gate B receipt: may comment on the PR, PR events only, no contents write
+            assert permissions == {"contents": "read", "pull-requests": "write"}, name
+            assert job["if"] == "github.event_name == 'pull_request'"
+            assert job["needs"] == ["web", "android"]
+            continue
         if name not in publishers:
             assert permissions == {"contents": "read"}, name
             continue
@@ -28,7 +33,7 @@ def main():
         assert set(download["with"]) == {"name", "path"}
         assert download["with"]["name"] == artifact
         assert "gh release upload" in publish["run"]
-    assert set(jobs) == {"test", "web", "android", *publishers}
+    assert set(jobs) == {"test", "web", "android", "receipt", *publishers}
     commands = jobs["publish_apk"]["steps"][-1]["run"].splitlines()
     uploads = [line for line in commands if "gh release upload" in line]
     assert len(uploads) == 2 and "$APK" in uploads[0] and "version.json" in uploads[1]
