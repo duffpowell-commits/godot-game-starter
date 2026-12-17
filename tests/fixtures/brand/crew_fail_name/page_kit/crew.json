@@ -5,15 +5,15 @@
       "role": "Fixture role for Torque",
       "portrait": {
         "path": "branding/crew/studio_crew_torque_portrait_v1.png",
-        "sha256": "59f39b0a4afe57dc9c7678444e739663dbffc4363ac39a9b256c53ef00e9ce12"
+        "sha256": "5dc253df2698d30b585fe9b7bb20e9deae0905ea9327b8af50db669bcb7cccb5"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_torque_thumb_v1.png",
-        "sha256": "e9599d8ca044406fd18be9434c43d63b7981e02e911cc9cc183650f07e88b854"
+        "sha256": "a9c8610b632280fe29557185cb2c3df50ad66e637cfe7d59c705d28df2fd5b5c"
       },
       "ref": {
         "path": "branding/crew/studio_crew_torque_ref_v1.png",
-        "sha256": "1993973a3c50431dd6ee57fcd66764fac70ecba036450009fb657c848d62b4cb"
+        "sha256": "e1d9444f5d0d8f35f9aa909f481a6b37f63b333368e1772469277d9b2e7965eb"
       }
     },
     {
@@ -21,15 +21,15 @@
       "role": "Fixture role for Reynard",
       "portrait": {
         "path": "branding/crew/studio_crew_reynard_portrait_v1.png",
-        "sha256": "692baebb4b6e562f203f69a419ae536b88db3c74c876a8e8bfdcfeace4b6635c"
+        "sha256": "d2400b949474881e4b2ed4d7d311a282a35e59f4ee4443ab2e9da957eaa6e4b1"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_reynard_thumb_v1.png",
-        "sha256": "030c43330339956eba239ce022499c5703eaff8e563e4a589e41bec43dd99809"
+        "sha256": "0f3b385b31487b506867b7fb62c0500fb189930019af1fbe90d17ac0cd6f5208"
       },
       "ref": {
         "path": "branding/crew/studio_crew_reynard_ref_v1.png",
-        "sha256": "86c71327981899005936a4f977c2de0e3d3dc92e8c92f535f8bcb81f068051e3"
+        "sha256": "0171cb595ec7d5c6c4e99bcfd3be518af53c40be9dd0f669ec442c0870c73bde"
       }
     },
     {
@@ -37,15 +37,15 @@
       "role": "Fixture role for Blitzo",
       "portrait": {
         "path": "branding/crew/blitzo_portrait.png",
-        "sha256": "8ae564b2cc3a270618d6702e03cd08f33c0f7c3a0fca7a8751ea92d58625d031"
+        "sha256": "f274365eecc1b25e1fece7bbe20aaf7125821ec3ba12e4fcfdc129d247d6cc82"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_blitzo_thumb_v1.png",
-        "sha256": "4f189be96f590d2d5a49fded1e9f084f5d9c18f5e6fd3703287678acf731ec2d"
+        "sha256": "bd1fdb719feafc67410488417929f4438d000f6c70be7f39df84be4ac1b3ed3b"
       },
       "ref": {
         "path": "branding/crew/studio_crew_blitzo_ref_v1.png",
-        "sha256": "f5d3212b671bc8a6cf4f26463ee842690b08f38e5bdd144fca45bdf78535537f"
+        "sha256": "7a691d6405b97160df191da9c27b29c4cfaa10c5fe3376ed4a1d3b742ace5c96"
       }
     },
     {
@@ -53,15 +53,15 @@
       "role": "Fixture role for Vig",
       "portrait": {
         "path": "branding/crew/studio_crew_vig_portrait_v1.png",
-        "sha256": "5897d128877d458b6216d952e3a882d4678ba40a34725d53206fd80096eb72f9"
+        "sha256": "4264d573563322eb51af9725d885049865d7ee0d3878d7490762b5d03c215b28"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_vig_thumb_v1.png",
-        "sha256": "2b69cd8a7933da6f6d26144686c7534b92ae6f321fcb0a263047b7920380724a"
+        "sha256": "2a7f57126df42c70ae1f3bfb82473d32ed8b3b3a589c1c1cc61f3e10fdfa7837"
       },
       "ref": {
         "path": "branding/crew/studio_crew_vig_ref_v1.png",
-        "sha256": "50d7f6ce76b3d8059e2b0017a4e385a0c6fdf516ed45817b25d010f68b58f63b"
+        "sha256": "179ade0797a50a47ac36c5c55f69c1ea71b63750e3c790340cef6d480fcfd943"
       }
     },
     {
@@ -69,15 +69,15 @@
       "role": "Fixture role for Claude",
       "portrait": {
         "path": "branding/crew/studio_crew_claude_portrait_v1.png",
-        "sha256": "81281809e7ef11c8cd94a7b2ab91c0901993debbc260cd314318cb43fa43ffca"
+        "sha256": "9d58fc515b16e9053db67e04833c4afbebc06ce88522474490b5a3bfd934e2f7"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_claude_thumb_v1.png",
-        "sha256": "94b8afd6f43314383fdf6eee40fd5482069e9475c3be14fd703a623f730e6f23"
+        "sha256": "6bcd6d424f2ca656d3a841d389991a7865ee4405f1be7b3547b59d96557f67dd"
       },
       "ref": {
         "path": "branding/crew/studio_crew_claude_ref_v1.png",
-        "sha256": "784bea67e5bc6e4999c8fde95cb570abb02ba38d8207f34eb87992f2b2665190"
+        "sha256": "5d7a00e7fdab92d0e0e4216b19e88aa2ff422d1fbbb67465257a45899e05fcd0"
       }
     },
     {
@@ -85,15 +85,15 @@
       "role": "Fixture role for Codex",
       "portrait": {
         "path": "branding/crew/studio_crew_codex_portrait_v1.png",
-        "sha256": "4dce5ae63bac402a21b2deb9fcd1bba07197de900e03733258d933ba3d9d1943"
+        "sha256": "1398c6e2060a5c386bdd7e45fbd07d72615238c5605028c1df3dcb01aa059fd3"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_codex_thumb_v1.png",
-        "sha256": "660fe9fe6d4bb8e7b2325c1b9a179bef6eab8315eb1b77a7951deaac5dc58edb"
+        "sha256": "1888422f95ea162bf89e7859befe0bf6ad0b0b6e3e3cdb048dd979028b73be97"
       },
       "ref": {
         "path": "branding/crew/studio_crew_codex_ref_v1.png",
-        "sha256": "7cbbd158fdf87009197926e2d72ef0e50b26473ff382ef6deb7a2379f71e79d7"
+        "sha256": "f6aec00e082abd5466fdfbf2b551237710a0debfb1c47145c973a0511eca7e00"
       }
     },
     {
@@ -101,15 +101,15 @@
       "role": "Fixture role for Shug",
       "portrait": {
         "path": "branding/crew/studio_crew_shug_portrait_v1.png",
-        "sha256": "fd2ab9831cfd4ac48e33c77382c276e467b61dd9748551d09dc9597f89c5ea10"
+        "sha256": "e0ec45ffa57e2fd9e645a7d8bf2c3fa4f893759e03efbff7080f510d70071c14"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_shug_thumb_v1.png",
-        "sha256": "22a6cf1c796ec79f959af78ace86f8ae27a441244dd6cd477c0655d4eac176d2"
+        "sha256": "3dae094ae5589dc424fa9c1a0acb543fd68ee89b3c5a575181d4aa32c8e72e9a"
       },
       "ref": {
         "path": "branding/crew/studio_crew_shug_ref_v1.png",
-        "sha256": "adf7a14fc1e6461ec4efe2beba2087e52ce20a55ff21314ee003b74f7e6fd2cc"
+        "sha256": "e4b2d1bbdc0fcf4503dee03ebdf9ddb027e849fb3f6b6e6fb2cab3fac4be398c"
       }
     },
     {
@@ -117,15 +117,15 @@
       "role": "Fixture role for Draper",
       "portrait": {
         "path": "branding/crew/studio_crew_draper_portrait_v1.png",
-        "sha256": "67b834fda5af52c26d46418293f8fa4fd22d735daba69006ecf93770f719167e"
+        "sha256": "c0cc8d79ebee24cd98c78539333347fa541fdad11450c87a47040822bf810636"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_draper_thumb_v1.png",
-        "sha256": "65e45a6e36fdb1fb68302f500d28ebccf855a1370c1d82d9d6936b46b772f216"
+        "sha256": "99d28608fd5308f89b916744362d73da209364b70e3e56db2bcc789a2cfa9a04"
       },
       "ref": {
         "path": "branding/crew/studio_crew_draper_ref_v1.png",
-        "sha256": "830ffc72d484e6da149f5e4e5534ac9ed0440af351d04064570556f7f6449d53"
+        "sha256": "49a9335d2651d0aa90c8cc95dac2d90df6b4ed921312a0dbfbb318343c7f1202"
       }
     },
     {
@@ -133,15 +133,15 @@
       "role": "Fixture role for Duet",
       "portrait": {
         "path": "branding/crew/studio_crew_duet_portrait_v1.png",
-        "sha256": "9878f6d752955291f62bdfe10021c06b3cbdc81ebd8d2e9a381c005f8e84d402"
+        "sha256": "790041a202d6486345c5bc4ca65cc9d8dab5732ece0df638d31ba8829afae942"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_duet_thumb_v1.png",
-        "sha256": "be06ed91f700ae53a0d7227e178434579afd1abb16385635911bcfdd8895c37b"
+        "sha256": "dcb361a74fee711347b4523711d7cd7340ae1f31189ca8837bbf568ec4414b44"
       },
       "ref": {
         "path": "branding/crew/studio_crew_duet_ref_v1.png",
-        "sha256": "d0c18460ac4ecc182060022a5e33b1dd5af7d41e635153bb19538984ffa9b0c0"
+        "sha256": "9a291cdf65e61b8073a2dad94542b30b116b622e7bbb0d24c352dd95df6812cc"
       }
     },
     {
@@ -149,15 +149,15 @@
       "role": "Fixture role for Gemini",
       "portrait": {
         "path": "branding/crew/studio_crew_gemini_portrait_v1.png",
-        "sha256": "3b199fc78658b8fd54b4057da704eb0082d4dc40783b555fbd9c7ed0e300df64"
+        "sha256": "8878be9c40d5ce926f77670bce8d6df91fff3d13922ddccb53536d7fd196b6a4"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_gemini_thumb_v1.png",
-        "sha256": "b5b302b0cff5e48004d3fa3fadcd62980afd0dcc586844a0d43298bd4834526f"
+        "sha256": "822b8c0a9956ee357e4de79ac00ce5286431a285806fc6135974f2eaaf8dcaa7"
       },
       "ref": {
         "path": "branding/crew/studio_crew_gemini_ref_v1.png",
-        "sha256": "b1a59aa7853925e2221ac092163a616783bb302523b3a35c03094f4e4a12498d"
+        "sha256": "9476d6541356d4336534234bdb8232d74497198f76bf8249061da5859c81003e"
       }
     }
   ]

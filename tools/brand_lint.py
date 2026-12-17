@@ -32,9 +32,14 @@ Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
               the studio-level form of <game>_<category>_<name>_v<N>). The masters live ONLY in the
               starter, next to the logo master: in godot-game-starter every file must exist locally with
               its recorded hash, and every image in branding/crew/ must be listed (no orphans). Other
-              repos inherit the check, not the art: each file is fetched from the starter's main (or
-              --crew-master-dir) and checked, and a local branding/crew/ copy fails. Backdrop, no text,
-              bare paws and 64px legibility are visual calls for Torque's intake, not this lint.
+              repos check each file against the starter's main (or --crew-master-dir), and their
+              crew.json must equal the starter's manifest (the approval record). Local copies (Duff's
+              ruling, Dec 17 2026): a copy byte-identical to an approved master is legal anywhere; an
+              image in a crew location (branding/crew/**, or named studio_crew_*) that isn't fails as
+              divergent/unapproved; any other image within NEAR dHash bits of a master (or its mirror)
+              fails as a renamed-and-modified copy. Limit: a cropped copy (~5%+) can fall outside
+              NEAR. Backdrop, no text, bare paws and 64px legibility are visual calls for Torque's
+              intake, not this lint.
 4 naming      art assets (images, models, textures under assets/, audio excluded) must be named
               <game>_<category>_<name>_v<N>.<ext>, <game> = the last part of the declared package.
               Every violation is listed; only ones not in assets/NAMING_BASELINE.txt (grandfathered
@@ -239,6 +244,28 @@ CREW_URL = "https://raw.githubusercontent.com/duffpowell-commits/godot-game-star
 KINDS = {"portrait": (512, 512), "thumb": (128, 128), "ref": None}  # Gemini's crew-kit contract
 
 
+FIXTURES = "tests/fixtures/brand"  # this lint's stand-in fixtures
+NEAR = 10  # dHash bits: resize/re-encode/brighten/tint of a real portrait = 0; different characters >= 14
+
+
+def dhash(im):
+    """64-bit difference hash of a PIL image (grayscale 9x8, left < right)."""
+    from PIL import Image
+    p = list(im.convert("L").resize((9, 8), Image.LANCZOS).tobytes())
+    return sum(1 << i for i in range(64) if p[(i // 8) * 9 + i % 8] < p[(i // 8) * 9 + i % 8 + 1])
+
+
+def dhashes(data_or_path):
+    """(dhash, dhash of the mirror image), or None if it can't be decoded."""
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(data_or_path) if isinstance(data_or_path, bytes) else data_or_path)
+        im.load()
+        return dhash(im), dhash(im.transpose(Image.FLIP_LEFT_RIGHT))
+    except Exception:
+        return None
+
+
 def crew_bytes(a, starter, path):
     """(bytes or None, where) for a crew file: local in the starter, else master dir, else starter main."""
     if starter or a.crew_master_dir:
@@ -273,7 +300,7 @@ def crew(a):
                     slot["sha256"] = sha(full)
                     print("  recorded %s %s" % (slot["path"], slot["sha256"][:12]))
         open(mpath, "w").write(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
-    out, listed, masters = [], set(), {}  # masters: (size, sha256) -> path, verified bytes only
+    out, listed, masters, near = [], set(), {}, {}  # masters: (size, sha256) -> path; near: path -> dHash
     names = [str(e.get("name", "")) for e in entries]
     for n in CREW:
         if names.count(n) == 0:
@@ -282,6 +309,26 @@ def crew(a):
             out.append("crew member %s is listed %d times" % (n, names.count(n)))
     for n in sorted(set(names) - set(CREW)):
         out.append("crew.json lists %r, who isn't on the crew roster (tools/brand_lint.py CREW)" % n)
+    if not starter:  # the starter's manifest is the approval record; a game can't approve its own fork
+        try:
+            if a.crew_master_dir:
+                approved = json.load(open(os.path.join(a.crew_master_dir, "page_kit", "crew.json")))["crew"]
+            else:
+                approved = json.loads(urllib.request.urlopen(CREW_URL + "page_kit/crew.json", timeout=30).read())["crew"]
+            appr = {(str(e.get("name")), k): (e.get(k) or {}) for e in approved for k in KINDS}
+        except (OSError, ValueError, KeyError, TypeError) as ex:
+            appr = None
+            out.append("can't read the starter's crew manifest, the approval record (%s)" % ex)
+        if appr is not None:
+            for e in entries:
+                for k in KINDS:
+                    mine, theirs = (e.get(k) or {}), appr.get((str(e.get("name")), k))
+                    if theirs is None:
+                        out.append("%s %s isn't in the starter's manifest (unapproved)" % (e.get("name"), k))
+                    elif (mine.get("path"), str(mine.get("sha256", "")).lower()) != (theirs.get("path"), str(theirs.get("sha256", "")).lower()):
+                        out.append("%s %s in crew.json differs from the starter's approved manifest (here %s %s..., approved %s %s...)"
+                                   % (e.get("name"), k, mine.get("path"), str(mine.get("sha256", ""))[:12],
+                                      theirs.get("path"), str(theirs.get("sha256", ""))[:12]))
     for e in entries:
         n = str(e.get("name", ""))
         slug = re.sub(r"[^a-z0-9]", "", n.lower())
@@ -308,6 +355,9 @@ def crew(a):
                            % (n, path, got_sha[:12], want[:12]))
             elif got_sha == want or (kind == "ref" and not want):
                 masters[(len(data), got_sha)] = path
+                hs = dhashes(data)
+                if hs:
+                    near[path] = hs[0]
             if size:
                 got = Image.open(io.BytesIO(data)).size
                 if got != size:
@@ -317,31 +367,53 @@ def crew(a):
         for f in sorted(os.listdir(local)):
             if f.lower().endswith(IMG) and "%s/%s" % (CREW_DIR, f) not in listed:
                 out.append("crew art %s/%s isn't listed in crew.json" % (CREW_DIR, f))
-    elif not starter and os.path.isdir(local):
-        nested = sorted(os.path.relpath(os.path.join(d, f), a.root).replace(os.sep, "/")
-                        for d, _, fs in os.walk(local) for f in fs if f.lower().endswith(IMG))
-        if nested:  # any depth, any name (Codex review of 323c05a)
-            out.append("%s/ holds local copies of crew art (%s); games inherit the check, not the art"
-                       % (CREW_DIR, ", ".join(nested[:3]) + (" ..." if len(nested) > 3 else "")))
-    # Content scan (Codex review of 323c05a): a master's bytes anywhere else in the repo are a local
-    # copy, whatever the file is called or wherever it sits. Size first, so only same-size files are
-    # hashed. The starter's own branding/crew/ is where the masters live, so it's skipped there.
-    sizes = {sz for sz, _ in masters}
+    # Local copies (Duff's ruling, Dec 17 2026: games may hold their own copy of the crew art).
+    # A copy is LEGAL when byte-identical to an approved, verified master. It FAILS when it is:
+    #   divergent/unapproved - an image in a crew location (anywhere under branding/crew/, or named
+    #                          studio_crew_*) that isn't byte-identical to an approved master;
+    #   renamed-and-modified - any other image whose dHash (or its mirror's) is within NEAR bits of
+    #                          a master's but whose bytes differ (re-encoded, resized, tinted...).
+    # The content machinery from the Codex round (size, then SHA-256) does the identical match.
+    # The starter's own branding/crew/ holds the masters and is checked by the rules above instead.
+    sizes, legal = {sz for sz, _ in masters}, []
     for d, dirs, fs in os.walk(a.root):
         dirs[:] = [x for x in dirs if x not in (".git", ".godot", "node_modules")]
         rel_d = os.path.relpath(d, a.root).replace(os.sep, "/")
-        if starter and (rel_d == CREW_DIR or rel_d.startswith(CREW_DIR + "/")):
+        in_crew_dir = rel_d == CREW_DIR or rel_d.startswith(CREW_DIR + "/")
+        if starter and in_crew_dir:
             continue
         for f in fs:
             full = os.path.join(d, f)
+            rel = os.path.relpath(full, a.root).replace(os.sep, "/")
             try:
                 sz = os.path.getsize(full)
             except OSError:
                 continue
-            if sz in sizes and (sz, sha(full)) in masters:
-                rel = os.path.relpath(full, a.root).replace(os.sep, "/")
-                out.append("local copy of crew master %s at %s" % (masters[(sz, sha(full))], rel))
-    print("  crew: %d listed, roster %d, masters %s" % (len(entries), len(CREW), "local (starter)" if starter else (a.crew_master_dir or CREW_URL)))
+            if sz in sizes:
+                digest = sha(full)
+                if (sz, digest) in masters:
+                    legal.append((rel, masters[(sz, digest)]))
+                    continue
+            if not f.lower().endswith(IMG):
+                continue
+            # The lint's own stand-in fixtures (inherited by every game) are fake crew art by design:
+            # excused from the location/name rule only; the identical and dHash rules still scan them.
+            fixture = rel.startswith(FIXTURES + "/")
+            if (in_crew_dir or f.lower().startswith("studio_crew_")) and not fixture:
+                out.append("crew art %s isn't byte-identical to any approved master (divergent or unapproved)" % rel)
+                continue
+            if near and sz <= 40 * 1024 * 1024:
+                hs = dhashes(full)
+                if hs:
+                    best = min(((min(bin(hs[0] ^ h).count("1"), bin(hs[1] ^ h).count("1")), p)
+                                for p, h in near.items()), default=None)
+                    if best and best[0] <= NEAR:
+                        out.append("%s is a modified copy of crew master %s (dHash distance %d); use the master "
+                                   "byte-for-byte or nothing" % (rel, best[1], best[0]))
+    for rel, m in legal:
+        print("  legal local copy: %s == %s" % (rel, m))
+    print("  crew: %d listed, roster %d, masters %s, %d legal local copies"
+          % (len(entries), len(CREW), "local (starter)" if starter else (a.crew_master_dir or CREW_URL), len(legal)))
     return out
 
 

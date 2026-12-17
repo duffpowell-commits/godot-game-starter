@@ -47,8 +47,15 @@ case_ 1 "isn't branding/crew/studio_crew_blitzo_portrait_v<N>.png" "crew: off-co
 case_ 1 "studio_crew_mystery_portrait_v1.png isn't listed" "crew: art without a listing fails" $L crew --root $B/crew_fail_unlisted $S
 case_ 1 "crew member Draper has no entry" "crew: character without an entry fails" $L crew --root $B/crew_fail_roster $S
 case_ 1 "studio_crew_shug_thumb_v1.png is 64x64, needs 128x128" "crew: wrong thumb size fails" $L crew --root $B/crew_fail_size $S
-case_ 0 "BRAND CREW PASS" "crew (game): manifest checked against the starter's masters passes" $L crew --root $B/crew_game_pass --repo mygame --crew-master-dir $B/crew_pass
-case_ 1 "holds local copies of crew art" "crew (game): local copy of the art fails" $L crew --root $B/crew_game_fail_copy --repo mygame --crew-master-dir $B/crew_pass
-case_ 1 "local copy of crew master branding/crew/studio_crew_codex_portrait_v1.png at assets/art/mygame_ui_avatar_v1.png" "crew (game): renamed copy elsewhere fails" $L crew --root $B/crew_game_fail_renamed --repo mygame --crew-master-dir $B/crew_pass
-case_ 1 "branding/crew/archive/avatar.png" "crew (game): nested copy under branding/crew fails" $L crew --root $B/crew_game_fail_nested --repo mygame --crew-master-dir $B/crew_pass
+# Game mode (Duff's ruling, Dec 17 2026): byte-identical local copies are legal; divergent,
+# renamed-and-modified or unapproved copies fail. Rebuild: tests/fixtures/brand/make_crew_fixtures.py
+G="--repo mygame --crew-master-dir $B/crew_pass"
+case_ 0 "BRAND CREW PASS" "crew (game): manifest checked against the starter's masters passes" $L crew --root $B/crew_game_pass $G
+case_ 0 "33 legal local copies" "crew (game): byte-identical copies (template folder, renamed, nested) are legal" $L crew --root $B/crew_game_pass_local_copies $G
+case_ 0 "BRAND CREW PASS" "crew (game): the game's own unrelated art is no false positive" $L crew --root $B/crew_game_pass_unrelated_art $G
+case_ 1 "studio_crew_codex_portrait_v1.png isn't byte-identical to any approved master" "crew (game): divergent copy at a master's path fails" $L crew --root $B/crew_game_fail_divergent $G
+case_ 1 "studio_crew_mystery_portrait_v1.png isn't byte-identical to any approved master" "crew (game): unapproved crew art fails" $L crew --root $B/crew_game_fail_unapproved $G
+case_ 1 "mygame_ui_avatar_v1.png is a modified copy of crew master" "crew (game): renamed + re-encoded + resized copy fails" $L crew --root $B/crew_game_fail_renamed_modified $G
+case_ 1 "mygame_ui_badge_v1.png is a modified copy of crew master" "crew (game): renamed mirrored copy fails" $L crew --root $B/crew_game_fail_mirrored $G
+case_ 1 "Codex portrait in crew.json differs from the starter's approved manifest" "crew (game): manifest re-pointed at a fork fails" $L crew --root $B/crew_game_fail_manifest_fork $G
 if [ "$FAILS" = 0 ]; then echo "BRAND LINT SELFTEST PASS"; else echo "BRAND LINT SELFTEST FAIL ($FAILS)"; exit 1; fi
