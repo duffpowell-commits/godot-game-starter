@@ -50,6 +50,17 @@ def main():
         assert src and "git rev-parse HEAD" in src[0]["run"] and '[ "$GOT" = "$WANT" ]' in src[0]["run"], name
     rrun = jobs["receipt"]["steps"][-2]["run"]
     assert '[ "$WEB_SRC" = "$HEAD_SHA" ] && [ "$APK_SRC" = "$HEAD_SHA" ]' in rrun, "receipt doesn't verify sources"
+    # Brand checks must run on every change, Markdown-only included (Codex review of 1f5f357,
+    # finding 1): brand.yml has no path filters on any trigger and is read-only.
+    brand = yaml.safe_load(Path(".github/workflows/brand.yml").read_text())
+    bev = brand[True]
+    assert set(bev) >= {"push", "pull_request"}, "brand.yml must run on PRs and pushes"
+    for ev, cfg in bev.items():
+        cfg = cfg or {}
+        assert not ({"paths", "paths-ignore"} & set(cfg)), "brand.yml %s has a path filter" % ev
+    assert brand["permissions"] == {"contents": "read"}
+    runs = " ".join(st.get("run", "") for st in brand["jobs"]["brand"]["steps"])
+    assert "tools/test_brand_lint.sh" in runs and "tools/brand_lint.py all" in runs
     print("BUILD PERMISSIONS PASS")
 
 

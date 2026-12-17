@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Brand hooks: page kit + brand lint, inherited by every game (work order Dec 16 2026, under Duff's
+cleanup / horizon / unanimity mandates). The page-kit piece of the adopted publish pipeline; it does
+NOT publish anything.
+
+  python3 tools/brand_lint.py pagekit    [--root DIR]
+  python3 tools/brand_lint.py logo       [--root DIR] [--repo NAME] [--canonical-file F | --canonical-url U]
+  python3 tools/brand_lint.py disclosure [--root DIR] [--repo NAME]
+  python3 tools/brand_lint.py naming     [--root DIR] [--repo NAME]
+  python3 tools/brand_lint.py all        (all four, every finding reported)
+Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
+
+1 pagekit     page_kit/ must hold description.md (non-empty), tags.txt (exactly 10 distinct non-empty
+              tags, one per line), cover.png at exactly 630x500, and screenshots/ with >= 3 phone-size
+              images (portrait, width >= 360, height/width between 1.6 and 2.3, e.g. 540x960, 1080x2400).
+2 logo        branding/studio_logo.webp must be byte-identical (SHA-256) to the canonical master: the
+              starter's copy. In godot-game-starter the master is the file itself, pinned by
+              branding/studio_logo.sha256. Elsewhere it's fetched from the starter's main branch (or
+              --canonical-file / --canonical-url). Missing, altered, or forked (another image whose
+              name holds "logo", or another copy of the logo bytes anywhere in the repo) fails.
+3 disclosure  package identity is the game's own (tools/check_package.py) AND page_kit/page.json has a
+              non-empty "ai_disclosure" string that isn't a placeholder (TODO/TBD/DRAFT/PLACEHOLDER/
+              FIXME/lorem). Presence only: the wording is Duff's to approve. page.json's "package", if
+              given, must equal the declared package.
+4 naming      art assets (images, models, textures under assets/, audio excluded) must be named
+              <game>_<category>_<name>_v<N>.<ext>, <game> = the last part of the declared package.
+              Every violation is listed; only ones not in assets/NAMING_BASELINE.txt (grandfathered
+              paths, one per line) fail the check. Adopting it in an existing game: run
+              `naming --write-baseline` once and commit the baseline.
+"""
+import argparse, hashlib, io, json, os, re, sys, urllib.request
+from contextlib import redirect_stdout
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_package  # noqa: E402
+
+STARTER_REPO = "godot-game-starter"
+LOGO = "branding/studio_logo.webp"
+LOGO_PIN = "branding/studio_logo.sha256"
+LOGO_URL = "https://raw.githubusercontent.com/duffpowell-commits/godot-game-starter/main/" + LOGO
+IMG = (".png", ".webp", ".jpg", ".jpeg", ".svg", ".gif")
+ART = IMG + (".glb", ".gltf", ".fbx", ".obj", ".blend", ".ktx", ".ktx2", ".exr", ".hdr", ".tga", ".bmp", ".psd")
+PLACEHOLDER = re.compile(r"\b(todo|tbd|draft|placeholder|fixme|lorem)\b", re.I)
+SKIP_DIRS = {".git", ".godot", "node_modules", "tests", "grok_art", "docs"}
+
+
+def sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+def declared(root, repo):
+    """(package, game slug) via check_package's rule, quietly."""
+    gp = os.path.join(root, "GAME_PACKAGE")
+    if os.path.isfile(gp):
+        pkg = open(gp).read().strip().splitlines()[0].strip()
+    else:
+        pkg = check_package.slug_package(repo or check_package.repo_name(root))
+    return pkg, pkg.rsplit(".", 1)[-1]
+
+
+def walk(root):
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
+        for f in files:
+            yield os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
+
+
+# 1 -------------------------------------------------------------------------------------------
+def decoded_size(path):
+    """(w, h) after fully decoding every pixel, or (None, reason). A header alone isn't an image:
+    a cover cut off after 48 bytes still reports its size (Codex review of 1f5f357, finding 2)."""
+    from PIL import Image
+    try:
+        with Image.open(path) as im:
+            im.load()
+            return im.size, None
+    except Exception as e:  # truncated, corrupt or not an image at all
+        return None, "%s: %s" % (type(e).__name__, e)
+
+
+def pagekit(a):
+    from PIL import Image
+    kit = os.path.join(a.root, "page_kit")
+    if not os.path.isdir(kit):
+        return ["page_kit/ is missing"]
+    out = []
+    desc = os.path.join(kit, "description.md")
+    if not os.path.isfile(desc) or not open(desc).read().strip():
+        out.append("page_kit/description.md is missing or empty")
+    tp = os.path.join(kit, "tags.txt")
+    if not os.path.isfile(tp):
+        out.append("page_kit/tags.txt is missing")
+    else:
+        tags = [t.strip() for t in open(tp).read().splitlines() if t.strip()]
+        if len(tags) != 10:
+            out.append("page_kit/tags.txt has %d tags, needs exactly 10" % len(tags))
+        elif len({t.lower() for t in tags}) != 10:
+            out.append("page_kit/tags.txt repeats a tag")
+    cp = os.path.join(kit, "cover.png")
+    if not os.path.isfile(cp):
+        out.append("page_kit/cover.png is missing")
+    else:
+        size, err = decoded_size(cp)
+        if err:
+            out.append("page_kit/cover.png can't be decoded (%s)" % err)
+        elif size != (630, 500):
+            out.append("page_kit/cover.png is %dx%d, needs 630x500" % size)
+    sd = os.path.join(kit, "screenshots")
+    shots = sorted(f for f in os.listdir(sd) if f.lower().endswith(IMG)) if os.path.isdir(sd) else []
+    phone = []
+    for f in shots:
+        size, err = decoded_size(os.path.join(sd, f))
+        if err:
+            print("  can't decode screenshots/%s (%s); not counted" % (f, err))
+            continue
+        w, h = size
+        if w >= 360 and 1.6 <= h / float(w) <= 2.3:
+            phone.append(f)
+        else:
+            print("  not phone-size: screenshots/%s (%dx%d)" % (f, w, h))
+    if len(phone) < 3:
+        out.append("page_kit/screenshots/ has %d phone-size screenshots, needs at least 3" % len(phone))
+    return out
+
+
+# 2 -------------------------------------------------------------------------------------------
+def logo(a):
+    repo = a.repo or check_package.repo_name(a.root)
+    path = os.path.join(a.root, LOGO)
+    if not os.path.isfile(path):
+        return ["%s is missing" % LOGO]
+    have = sha(path)
+    if a.canonical_file:
+        want, src = sha(a.canonical_file), "canonical file %s" % a.canonical_file
+    elif repo.lower() == STARTER_REPO and not a.canonical_url:
+        pin = os.path.join(a.root, LOGO_PIN)
+        if not os.path.isfile(pin):
+            return ["%s (the master's pin) is missing" % LOGO_PIN]
+        want, src = open(pin).read().split()[0].lower(), LOGO_PIN
+    else:
+        url = a.canonical_url or LOGO_URL
+        try:
+            want, src = hashlib.sha256(urllib.request.urlopen(url, timeout=30).read()).hexdigest(), url
+        except OSError as e:
+            return ["can't fetch the canonical logo from %s (%s)" % (url, e)]
+    print("  logo %s, canonical %s (%s)" % (have[:12], want[:12], src))
+    out = []
+    if have != want:
+        out.append("%s differs from the canonical master (sha256 %s..., want %s...)" % (LOGO, have[:12], want[:12]))
+    for rel in walk(a.root):
+        if rel == LOGO or not rel.lower().endswith(IMG):
+            continue
+        full = os.path.join(a.root, rel)
+        if "logo" in os.path.basename(rel).lower():
+            out.append("forked logo copy: %s (use %s)" % (rel, LOGO))
+        elif os.path.getsize(full) == os.path.getsize(path) and sha(full) == have:
+            out.append("forked logo copy: %s has the logo's bytes (use %s)" % (rel, LOGO))
+    return out
+
+
+# 3 -------------------------------------------------------------------------------------------
+def disclosure(a):
+    out = []
+    argv = ["check_package.py", "--root", a.root] + (["--repo", a.repo] if a.repo else [])
+    buf, old = io.StringIO(), sys.argv
+    try:
+        sys.argv = argv
+        with redirect_stdout(buf):
+            rc = check_package.main()
+    finally:
+        sys.argv = old
+    if rc != 0:
+        out.append("package: " + buf.getvalue().strip().splitlines()[-1].replace("PACKAGE CHECK FAIL: ", ""))
+    pj = os.path.join(a.root, "page_kit", "page.json")
+    try:
+        page = json.load(open(pj))
+    except (OSError, ValueError) as e:
+        return out + ["page_kit/page.json is missing or not JSON (%s)" % e]
+    disc = page.get("ai_disclosure")
+    if not isinstance(disc, str) or not disc.strip():
+        out.append("page_kit/page.json ai_disclosure is missing or empty (wording is Duff's to approve)")
+    elif PLACEHOLDER.search(disc):
+        out.append("page_kit/page.json ai_disclosure is a placeholder (%r), not an approved line" % disc[:60])
+    pkg, _ = declared(a.root, a.repo)
+    if "package" in page and page["package"] != pkg:
+        out.append("page_kit/page.json package %r is not the declared package %r" % (page["package"], pkg))
+    return out
+
+
+# 4 -------------------------------------------------------------------------------------------
+def naming(a):
+    _, game = declared(a.root, a.repo)
+    rx = re.compile(r"^%s_[a-z0-9]+_[a-z0-9][a-z0-9_-]*_v\d+\.[a-z0-9]+$" % re.escape(game))
+    bp = os.path.join(a.root, "assets", "NAMING_BASELINE.txt")
+    base = set()
+    if os.path.isfile(bp):
+        base = {l.strip() for l in open(bp) if l.strip() and not l.startswith("#")}
+    viol = []
+    for rel in walk(a.root):
+        if not rel.startswith("assets/") or not rel.lower().endswith(ART):
+            continue
+        if not rx.match(os.path.basename(rel)):
+            viol.append(rel)
+    new = [v for v in viol if v not in base]
+    for v in viol:
+        print("  %s %s" % ("NEW " if v in new else "base", v))
+    for s in sorted(base - set(viol)):
+        print("  stale baseline entry (fixed or gone; delete it): %s" % s)
+    print("  pattern: %s_<category>_<name>_v<N>.<ext>; %d violation(s), %d new" % (game, len(viol), len(new)))
+    if a.write_baseline:  # one-time adoption in an existing game: grandfather what's there today
+        os.makedirs(os.path.dirname(bp), exist_ok=True)
+        open(bp, "w").write("# Art assets that predate the naming contract (%s_<category>_<name>_v<N>.<ext>).\n"
+                            "# Written by brand_lint.py naming --write-baseline; delete lines as files are renamed.\n"
+                            % game + "".join(v + "\n" for v in sorted(viol)))
+        print("  wrote %s (%d paths)" % (os.path.relpath(bp, a.root), len(viol)))
+        return []
+    return ["art asset not named %s_<category>_<name>_v<N>.<ext>: %s" % (game, v) for v in new]
+
+
+CHECKS = {"pagekit": pagekit, "logo": logo, "disclosure": disclosure, "naming": naming}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("check", choices=list(CHECKS) + ["all"])
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--repo", default=None)
+    ap.add_argument("--canonical-file", default=None)
+    ap.add_argument("--canonical-url", default=None)
+    ap.add_argument("--write-baseline", action="store_true", help="naming: grandfather today's violations")
+    a = ap.parse_args()
+    rc = 0
+    for name in (CHECKS if a.check == "all" else [a.check]):
+        finds = CHECKS[name](a)
+        if finds:
+            more = " | ... and %d more (listed above)" % (len(finds) - 5) if len(finds) > 5 else ""
+            print("BRAND %s FAIL: %s%s" % (name.upper(), " | ".join(finds[:5]), more))
+            rc = 1
+        else:
+            print("BRAND %s PASS" % name.upper())
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())
