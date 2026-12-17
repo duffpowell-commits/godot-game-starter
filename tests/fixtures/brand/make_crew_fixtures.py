@@ -7,7 +7,9 @@ needs that. The script asserts portraits of different characters stay > NEAR bit
 
 Starter mode (masters local, --repo godot-game-starter):
   crew_pass, crew_fail_missing_file, crew_fail_hash, crew_fail_name, crew_fail_unlisted,
-  crew_fail_roster, crew_fail_size
+  crew_fail_roster, crew_fail_size,
+  crew_pass_nested_copy               a byte-identical extra nested under branding/crew/ -> legal
+  crew_fail_nested_divergent          that legal extra + a tinted nested PNG (Codex, a58af94 #2)
 Game mode (masters = crew_pass via --crew-master-dir, Duff's ruling Dec 17 2026):
   crew_game_pass                      no local art
   crew_game_pass_local_copies         byte-identical copies: all 30 under branding/crew/ (what the
@@ -18,6 +20,10 @@ Game mode (masters = crew_pass via --crew-master-dir, Duff's ruling Dec 17 2026)
   crew_game_fail_renamed_modified     Codex portrait re-encoded + resized, renamed into assets/art
   crew_game_fail_mirrored             Codex portrait mirrored, renamed into assets/art
   crew_game_fail_manifest_fork        game's crew.json re-points Codex at a forked image's hash
+  crew_game_fail_bmp                  Codex portrait re-encoded as BMP, renamed into assets/art
+                                      (Codex review of a58af94 #1)
+  crew_game_fail_tga                  tinted Codex portrait as TGA at branding/crew/ (a58af94 #1)
+  crew_game_fail_tga_renamed          the same tinted TGA renamed into assets/art (fingerprint only)
 """
 import hashlib, io, json, os, shutil, sys
 
@@ -130,6 +136,20 @@ def main():
         if e["name"] == "Codex":
             e["portrait"]["sha256"] = hashlib.sha256(open(fork, "rb").read()).hexdigest()
     open(os.path.join(root, "page_kit/crew.json"), "w").write(json.dumps(m, indent=2) + "\n")
+
+    root = game("crew_game_fail_bmp")
+    save(codex.convert("RGB"), os.path.join(root, "assets/art/mygame_ui_avatar_v1.bmp"))
+    root = game("crew_game_fail_tga")
+    save(tinted, os.path.join(root, "branding/crew/studio_crew_codex_portrait_v1.tga"))
+    root = game("crew_game_fail_tga_renamed")
+    save(tinted, os.path.join(root, "assets/art/mygame_fx_glow_v1.tga"))
+    for name, divergent in (("crew_pass_nested_copy", False), ("crew_fail_nested_divergent", True)):
+        root = os.path.join(B, name)
+        shutil.copytree(os.path.join(B, "crew_pass"), root)
+        os.makedirs(os.path.join(root, "branding/crew/archive"), exist_ok=True)
+        shutil.copy(master, os.path.join(root, "branding/crew/archive/codex_copy.png"))
+        if divergent:
+            save(tinted, os.path.join(root, "branding/crew/archive/avatar.png"))
 
     # Stand-ins must be fingerprint-distinct between characters, or the near rule can't be tested.
     hs = {n: brand_lint.dhashes(os.path.join(B, "crew_pass/branding/crew/studio_crew_%s_portrait_v1.png" % n.lower()))[0]

@@ -58,4 +58,10 @@ case_ 1 "studio_crew_mystery_portrait_v1.png isn't byte-identical to any approve
 case_ 1 "mygame_ui_avatar_v1.png is a modified copy of crew master" "crew (game): renamed + re-encoded + resized copy fails" $L crew --root $B/crew_game_fail_renamed_modified $G
 case_ 1 "mygame_ui_badge_v1.png is a modified copy of crew master" "crew (game): renamed mirrored copy fails" $L crew --root $B/crew_game_fail_mirrored $G
 case_ 1 "Codex portrait in crew.json differs from the starter's approved manifest" "crew (game): manifest re-pointed at a fork fails" $L crew --root $B/crew_game_fail_manifest_fork $G
+# Codex review of a58af94: every art format is judged; nested starter extras are judged too.
+case_ 1 "mygame_ui_avatar_v1.bmp is a modified copy of crew master" "crew (game): re-encoded BMP copy fails (fingerprint)" $L crew --root $B/crew_game_fail_bmp $G
+case_ 1 "studio_crew_codex_portrait_v1.tga isn't byte-identical to any approved master" "crew (game): tinted TGA in branding/crew fails (location)" $L crew --root $B/crew_game_fail_tga $G
+case_ 1 "mygame_fx_glow_v1.tga is a modified copy of crew master" "crew (game): tinted TGA renamed elsewhere fails (fingerprint)" $L crew --root $B/crew_game_fail_tga_renamed $G
+case_ 0 "legal local copy: branding/crew/archive/codex_copy.png" "crew: byte-identical nested extra in the starter is legal" $L crew --root $B/crew_pass_nested_copy $S
+case_ 1 "branding/crew/archive/avatar.png isn't listed in crew.json" "crew: tinted nested PNG in the starter fails" $L crew --root $B/crew_fail_nested_divergent $S
 if [ "$FAILS" = 0 ]; then echo "BRAND LINT SELFTEST PASS"; else echo "BRAND LINT SELFTEST FAIL ($FAILS)"; exit 1; fi

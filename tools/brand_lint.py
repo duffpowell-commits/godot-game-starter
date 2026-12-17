@@ -245,6 +245,18 @@ KINDS = {"portrait": (512, 512), "thumb": (128, 128), "ref": None}  # Gemini's c
 
 
 FIXTURES = "tests/fixtures/brand"  # this lint's stand-in fixtures
+# Formats the crew scan judges (Codex review of a58af94, finding 1: BMP/TGA skipped every check).
+# Location/name rule: every art format. Fingerprint: every raster format Pillow can decode, minus
+# data formats and EPS/PS (decoding those shells out to Ghostscript).
+NOT_RASTER = {".pdf", ".ps", ".eps", ".mpeg", ".mpg", ".h5", ".hdf", ".grib", ".bufr", ".fit", ".fits",
+              ".emf", ".wmf"}
+
+
+def crew_formats():
+    """(art extensions for the location rule, raster extensions for the fingerprint)."""
+    from PIL import Image
+    raster = {e.lower() for e in Image.registered_extensions()} - NOT_RASTER
+    return raster | {e.lower() for e in IMG + ART} | NOT_RASTER, raster
 NEAR = 10  # dHash bits: resize/re-encode/brighten/tint of a real portrait = 0; different characters >= 14
 
 
@@ -362,29 +374,28 @@ def crew(a):
                 got = Image.open(io.BytesIO(data)).size
                 if got != size:
                     out.append("%s: %s is %dx%d, needs %dx%d" % (n, path, got[0], got[1], size[0], size[1]))
-    local = os.path.join(a.root, CREW_DIR)
-    if starter and os.path.isdir(local):
-        for f in sorted(os.listdir(local)):
-            if f.lower().endswith(IMG) and "%s/%s" % (CREW_DIR, f) not in listed:
-                out.append("crew art %s/%s isn't listed in crew.json" % (CREW_DIR, f))
     # Local copies (Duff's ruling, Dec 17 2026: games may hold their own copy of the crew art).
     # A copy is LEGAL when byte-identical to an approved, verified master. It FAILS when it is:
-    #   divergent/unapproved - an image in a crew location (anywhere under branding/crew/, or named
-    #                          studio_crew_*) that isn't byte-identical to an approved master;
-    #   renamed-and-modified - any other image whose dHash (or its mirror's) is within NEAR bits of
-    #                          a master's but whose bytes differ (re-encoded, resized, tinted...).
-    # The content machinery from the Codex round (size, then SHA-256) does the identical match.
-    # The starter's own branding/crew/ holds the masters and is checked by the rules above instead.
+    #   divergent/unapproved - an art file in a crew location (anywhere under branding/crew/, or
+    #                          named studio_crew_*) that isn't byte-identical to an approved master;
+    #                          in the starter that's an unlisted extra at any depth (Codex review of
+    #                          a58af94, finding 2: nested extras used to be skipped);
+    #   renamed-and-modified - any other decodable image whose dHash (or its mirror's) is within NEAR
+    #                          bits of a master's but whose bytes differ (re-encoded, resized, tinted).
+    # Every art format is judged; no format skips (finding 1). The content machinery from the Codex
+    # round (size, then SHA-256) does the identical match. In the starter, only the manifest's listed
+    # master paths are skipped (the per-entry checks above judge those); every other file is scanned.
+    art_exts, raster_exts = crew_formats()
     sizes, legal = {sz for sz, _ in masters}, []
     for d, dirs, fs in os.walk(a.root):
         dirs[:] = [x for x in dirs if x not in (".git", ".godot", "node_modules")]
         rel_d = os.path.relpath(d, a.root).replace(os.sep, "/")
         in_crew_dir = rel_d == CREW_DIR or rel_d.startswith(CREW_DIR + "/")
-        if starter and in_crew_dir:
-            continue
         for f in fs:
             full = os.path.join(d, f)
             rel = os.path.relpath(full, a.root).replace(os.sep, "/")
+            if starter and rel in listed:
+                continue
             try:
                 sz = os.path.getsize(full)
             except OSError:
@@ -394,15 +405,19 @@ def crew(a):
                 if (sz, digest) in masters:
                     legal.append((rel, masters[(sz, digest)]))
                     continue
-            if not f.lower().endswith(IMG):
+            ext = os.path.splitext(f)[1].lower()
+            crew_named = f.lower().startswith("studio_crew_")
+            if ext not in art_exts and not crew_named:
                 continue
             # The lint's own stand-in fixtures (inherited by every game) are fake crew art by design:
             # excused from the location/name rule only; the identical and dHash rules still scan them.
             fixture = rel.startswith(FIXTURES + "/")
-            if (in_crew_dir or f.lower().startswith("studio_crew_")) and not fixture:
-                out.append("crew art %s isn't byte-identical to any approved master (divergent or unapproved)" % rel)
+            if (in_crew_dir or crew_named) and not fixture:
+                why = "isn't listed in crew.json and " if starter else ""
+                out.append("crew art %s %sisn't byte-identical to any approved master (divergent or unapproved)"
+                           % (rel, why))
                 continue
-            if near and sz <= 40 * 1024 * 1024:
+            if near and ext in raster_exts and sz <= 40 * 1024 * 1024:
                 hs = dhashes(full)
                 if hs:
                     best = min(((min(bin(hs[0] ^ h).count("1"), bin(hs[1] ^ h).count("1")), p)
