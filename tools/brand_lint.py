@@ -66,6 +66,18 @@ def walk(root):
 
 
 # 1 -------------------------------------------------------------------------------------------
+def decoded_size(path):
+    """(w, h) after fully decoding every pixel, or (None, reason). A header alone isn't an image:
+    a cover cut off after 48 bytes still reports its size (Codex review of 1f5f357, finding 2)."""
+    from PIL import Image
+    try:
+        with Image.open(path) as im:
+            im.load()
+            return im.size, None
+    except Exception as e:  # truncated, corrupt or not an image at all
+        return None, "%s: %s" % (type(e).__name__, e)
+
+
 def pagekit(a):
     from PIL import Image
     kit = os.path.join(a.root, "page_kit")
@@ -88,14 +100,20 @@ def pagekit(a):
     if not os.path.isfile(cp):
         out.append("page_kit/cover.png is missing")
     else:
-        size = Image.open(cp).size
-        if size != (630, 500):
+        size, err = decoded_size(cp)
+        if err:
+            out.append("page_kit/cover.png can't be decoded (%s)" % err)
+        elif size != (630, 500):
             out.append("page_kit/cover.png is %dx%d, needs 630x500" % size)
     sd = os.path.join(kit, "screenshots")
     shots = sorted(f for f in os.listdir(sd) if f.lower().endswith(IMG)) if os.path.isdir(sd) else []
     phone = []
     for f in shots:
-        w, h = Image.open(os.path.join(sd, f)).size
+        size, err = decoded_size(os.path.join(sd, f))
+        if err:
+            print("  can't decode screenshots/%s (%s); not counted" % (f, err))
+            continue
+        w, h = size
         if w >= 360 and 1.6 <= h / float(w) <= 2.3:
             phone.append(f)
         else:
