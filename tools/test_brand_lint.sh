@@ -58,10 +58,18 @@ case_ 1 "studio_crew_mystery_portrait_v1.png isn't byte-identical to any approve
 case_ 1 "mygame_ui_avatar_v1.png is a modified copy of crew master" "crew (game): renamed + re-encoded + resized copy fails" $L crew --root $B/crew_game_fail_renamed_modified $G
 case_ 1 "mygame_ui_badge_v1.png is a modified copy of crew master" "crew (game): renamed mirrored copy fails" $L crew --root $B/crew_game_fail_mirrored $G
 case_ 1 "Codex portrait in crew.json differs from the starter's approved manifest" "crew (game): manifest re-pointed at a fork fails" $L crew --root $B/crew_game_fail_manifest_fork $G
+case_ 1 "Claude appearance in crew.json differs from the starter's approved manifest" "crew (game): appearance record edited in the game fails" $L crew --root $B/crew_game_fail_std_drift $G
 # Codex review of a58af94: every art format is judged; nested starter extras are judged too.
 case_ 1 "mygame_ui_avatar_v1.bmp is a modified copy of crew master" "crew (game): re-encoded BMP copy fails (fingerprint)" $L crew --root $B/crew_game_fail_bmp $G
 case_ 1 "studio_crew_codex_portrait_v1.tga isn't byte-identical to any approved master" "crew (game): tinted TGA in branding/crew fails (location)" $L crew --root $B/crew_game_fail_tga $G
 case_ 1 "mygame_fx_glow_v1.tga is a modified copy of crew master" "crew (game): tinted TGA renamed elsewhere fails (fingerprint)" $L crew --root $B/crew_game_fail_tga_renamed $G
 case_ 0 "legal local copy: branding/crew/archive/codex_copy.png" "crew: byte-identical nested extra in the starter is legal" $L crew --root $B/crew_pass_nested_copy $S
 case_ 1 "branding/crew/archive/avatar.png isn't listed in crew.json" "crew: tinted nested PNG in the starter fails" $L crew --root $B/crew_fail_nested_divergent $S
+# Appearance standard (Duff, Dec 17 2026): approved portraits declare third_eye + ear_piercings true.
+case_ 1 "Codex: portrait is recorded as approved while appearance.third_eye is false" "standard: approved entry with third_eye false fails" $L crew --root $B/crew_fail_std_false $S
+case_ 1 "Vig: appearance.ear_piercings is missing" "standard: missing field fails" $L crew --root $B/crew_fail_std_missing $S
+case_ 0 "FLAG later pass: Claude lacks third_eye" "standard: pre-standard master flagged for its exact portrait passes with a FLAG" $L crew --root $B/crew_pass_std_later_pass $S
+case_ 1 "Claude: appearance.third_eye is false and its later_pass flag doesn't cover this portrait" "standard: flag voided by new portrait art fails" $L crew --root $B/crew_fail_std_later_pass_stale $S
+case_ 1 "Reynard: portrait is recorded as approved while appearance.third_eye is false" "standard: later_pass on a non-pre-standard character fails" $L crew --root $B/crew_fail_std_flag_not_allowed $S
+case_ 1 "Shug: portrait is recorded as approved but appearance.third_eye is only declared required" "standard: approved while only declared required fails" $L crew --root $B/crew_fail_std_required_approved $S
 if [ "$FAILS" = 0 ]; then echo "BRAND LINT SELFTEST PASS"; else echo "BRAND LINT SELFTEST FAIL ($FAILS)"; exit 1; fi

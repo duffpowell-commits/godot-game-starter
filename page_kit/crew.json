@@ -1,5 +1,5 @@
 {
-  "_note": "Crew section of the page kit. Masters live ONLY in godot-game-starter's branding/crew/ (next to the logo master); games keep this file and inherit the check, never the art. File contract (Gemini's crew kit, Dec 17 2026): per character studio_crew_<name>_portrait_v<N>.png 512x512, _thumb_v<N>.png 128x128, _ref_v<N>.png. Roles are draft copy for Duff to edit before anything ships: Reynard, Shug and Draper drafted by Gemini; the rest drafted by Claude from studio records. tools/brand_lint.py crew.",
+  "_note": "Crew section of the page kit. Masters live ONLY in godot-game-starter's branding/crew/ (next to the logo master); games keep this file and inherit the check, never the art. File contract (Gemini's crew kit, Dec 17 2026): per character studio_crew_<name>_portrait_v<N>.png 512x512, _thumb_v<N>.png 128x128, _ref_v<N>.png. Roles are draft copy for Duff to edit before anything ships: Reynard, Shug and Draper drafted by Gemini; the rest drafted by Claude from studio records. tools/brand_lint.py crew. Appearance standard (Duff, Dec 17 2026): every portrait declares third_eye and ear_piercings; tools/brand_lint.py crew enforces the record, Torque's intake verifies the pixels.",
   "naming": "branding/crew/studio_crew_<name>_(portrait|thumb|ref)_v<N>.png",
   "crew": [
     {
@@ -16,6 +16,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_torque_ref_v1.png",
         "sha256": "97dd59d814f1cc9bb1e732bec1b071058449f73476e2dd33e99f78a8234c0ff0"
+      },
+      "appearance": {
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check"
       }
     },
     {
@@ -32,6 +37,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_reynard_ref_v1.png",
         "sha256": ""
+      },
+      "appearance": {
+        "third_eye": "required",
+        "ear_piercings": "required",
+        "declared_by": "Duff's standard, Dec 17 2026: portrait lands Dec 19; Torque's intake verifies both, then set true"
       }
     },
     {
@@ -48,6 +58,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_blitzo_ref_v1.png",
         "sha256": "c445523432eb203c0fcb8c020f2827fd5ff2ef04e8db0598cd6252ce6645d7ab"
+      },
+      "appearance": {
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check"
       }
     },
     {
@@ -64,6 +79,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_vig_ref_v1.png",
         "sha256": "a4d29e2c2f0a5efbf8fef4b5bd05e4db8972b6e7b1b83648797d3702453e10a5"
+      },
+      "appearance": {
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check"
       }
     },
     {
@@ -80,6 +100,15 @@
       "ref": {
         "path": "branding/crew/studio_crew_claude_ref_v1.png",
         "sha256": "6bdd537d05487c18bdc1cb3a86863f0a544c72b50b1c903cf4ec3373dc4b18e5"
+      },
+      "appearance": {
+        "third_eye": false,
+        "ear_piercings": false,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check",
+        "later_pass": {
+          "ruling": "Duff, Dec 17 2026: pre-standard masters are flagged for a later pass, not reopened now",
+          "portrait_sha256": "201c7d4a97e1dba02cf654e8dab795321ee71bd2e2ba49a309ecb0e1230173f3"
+        }
       }
     },
     {
@@ -96,6 +125,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_codex_ref_v1.png",
         "sha256": "5c226fd4269af02c788c14aab57da12d45b50d64a571caaf64b441f9089fe94e"
+      },
+      "appearance": {
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check"
       }
     },
     {
@@ -112,6 +146,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_shug_ref_v1.png",
         "sha256": ""
+      },
+      "appearance": {
+        "third_eye": "required",
+        "ear_piercings": "required",
+        "declared_by": "Duff's standard, Dec 17 2026: portrait lands Dec 19; Torque's intake verifies both, then set true"
       }
     },
     {
@@ -128,6 +167,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_draper_ref_v1.png",
         "sha256": "1e41f7c99bce2a0162ecb1a3f60ad2ce227f9b24a90630b2532e7177641724fd"
+      },
+      "appearance": {
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check"
       }
     },
     {
@@ -144,6 +188,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_duet_ref_v1.png",
         "sha256": "39ed8fb3c3064097a3e412ff992e4bd636d4b11e7acceed3b52636becd3bde88"
+      },
+      "appearance": {
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check"
       }
     },
     {
@@ -160,6 +209,11 @@
       "ref": {
         "path": "branding/crew/studio_crew_gemini_ref_v1.png",
         "sha256": "84e22f054a39329390a72a98ae17b360980efc37de4ce98726058964513f63d0"
+      },
+      "appearance": {
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Claude's read of the approved master, Dec 17 2026; Torque's intake gate is the pixel check"
       }
     }
   ]

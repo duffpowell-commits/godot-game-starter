@@ -10,6 +10,13 @@ Starter mode (masters local, --repo godot-game-starter):
   crew_fail_roster, crew_fail_size,
   crew_pass_nested_copy               a byte-identical extra nested under branding/crew/ -> legal
   crew_fail_nested_divergent          that legal extra + a tinted nested PNG (Codex, a58af94 #2)
+  Appearance standard (Duff, Dec 17 2026; every stand-in declares third_eye + ear_piercings true):
+  crew_fail_std_false                 approved Codex entry with third_eye false, no flag
+  crew_fail_std_missing               Vig's appearance has no ear_piercings field
+  crew_pass_std_later_pass            Claude false + a later_pass flag naming its exact portrait
+  crew_fail_std_later_pass_stale      that flag, but the portrait was replaced (hash moved)
+  crew_fail_std_flag_not_allowed      Reynard (not pre-standard) false + a later_pass flag
+  crew_fail_std_required_approved     Shug approved while still only declared "required"
 Game mode (masters = crew_pass via --crew-master-dir, Duff's ruling Dec 17 2026):
   crew_game_pass                      no local art
   crew_game_pass_local_copies         byte-identical copies: all 30 under branding/crew/ (what the
@@ -24,6 +31,7 @@ Game mode (masters = crew_pass via --crew-master-dir, Duff's ruling Dec 17 2026)
                                       (Codex review of a58af94 #1)
   crew_game_fail_tga                  tinted Codex portrait as TGA at branding/crew/ (a58af94 #1)
   crew_game_fail_tga_renamed          the same tinted TGA renamed into assets/art (fingerprint only)
+  crew_game_fail_std_drift            the game edits an appearance record away from the starter's
 """
 import hashlib, io, json, os, shutil, sys
 
@@ -61,7 +69,8 @@ def save(im, path):
 def build(root, drop=None, bad_name=None, wrong_hash=None, orphan=False, omit=None, bad_size=None):
     entries = []
     for i, n in enumerate(CREW):
-        e = {"name": n, "role": "Fixture role for %s" % n}
+        e = {"name": n, "role": "Fixture role for %s" % n,
+             "appearance": {"third_eye": True, "ear_piercings": True}}
         for k, (w, h) in SIZES.items():
             slug = n.lower()
             fn = "branding/crew/studio_crew_%s_%s_v1.png" % (slug, k)
@@ -137,6 +146,13 @@ def main():
             e["portrait"]["sha256"] = hashlib.sha256(open(fork, "rb").read()).hexdigest()
     open(os.path.join(root, "page_kit/crew.json"), "w").write(json.dumps(m, indent=2) + "\n")
 
+    root = game("crew_game_fail_std_drift")  # the game edits Claude's appearance record
+    gp = os.path.join(root, "page_kit/crew.json")
+    gm = json.load(open(gp))
+    for e in gm["crew"]:
+        if e["name"] == "Claude":
+            e["appearance"]["third_eye"] = "required"
+    open(gp, "w").write(json.dumps(gm, indent=2) + "\n")
     root = game("crew_game_fail_bmp")
     save(codex.convert("RGB"), os.path.join(root, "assets/art/mygame_ui_avatar_v1.bmp"))
     root = game("crew_game_fail_tga")
@@ -150,6 +166,35 @@ def main():
         shutil.copy(master, os.path.join(root, "branding/crew/archive/codex_copy.png"))
         if divergent:
             save(tinted, os.path.join(root, "branding/crew/archive/avatar.png"))
+
+    def std(name, edit):
+        root = os.path.join(B, name)
+        shutil.copytree(os.path.join(B, "crew_pass"), root)
+        p = os.path.join(root, "page_kit/crew.json")
+        m = json.load(open(p))
+        for e in m["crew"]:
+            edit(e, root)
+        open(p, "w").write(json.dumps(m, indent=2) + "\n")
+
+    def flag(e):
+        return {"ruling": "fixture: Duff, Dec 17 2026 later pass", "portrait_sha256": e["portrait"]["sha256"]}
+
+    std("crew_fail_std_false", lambda e, r: e["name"] == "Codex" and e["appearance"].update(third_eye=False))
+    std("crew_fail_std_missing", lambda e, r: e["name"] == "Vig" and e["appearance"].pop("ear_piercings"))
+    std("crew_pass_std_later_pass", lambda e, r: e["name"] == "Claude" and e["appearance"].update(
+        third_eye=False, ear_piercings=False, later_pass=flag(e)))
+
+    def stale(e, root):
+        if e["name"] == "Claude":
+            e["appearance"].update(third_eye=False, later_pass=flag(e))
+            new = os.path.join(root, e["portrait"]["path"])  # the portrait is replaced: hash moves
+            save(pattern(1, (512, 512), "ref"), new)
+            e["portrait"]["sha256"] = hashlib.sha256(open(new, "rb").read()).hexdigest()
+    std("crew_fail_std_later_pass_stale", stale)
+    std("crew_fail_std_flag_not_allowed", lambda e, r: e["name"] == "Reynard" and e["appearance"].update(
+        third_eye=False, later_pass=flag(e)))
+    std("crew_fail_std_required_approved", lambda e, r: e["name"] == "Shug" and e["appearance"].update(
+        third_eye="required", ear_piercings="required"))
 
     # Stand-ins must be fingerprint-distinct between characters, or the near rule can't be tested.
     hs = {n: brand_lint.dhashes(os.path.join(B, "crew_pass/branding/crew/studio_crew_%s_portrait_v1.png" % n.lower()))[0]

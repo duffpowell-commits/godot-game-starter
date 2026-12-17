@@ -38,7 +38,11 @@ Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
               image in a crew location (branding/crew/**, or named studio_crew_*) that isn't fails as
               divergent/unapproved; any other image within NEAR dHash bits of a master (or its mirror)
               fails as a renamed-and-modified copy. Limit: a cropped copy (~5%+) can fall outside
-              NEAR. Backdrop, no text, bare paws and 64px legibility are visual calls for Torque's
+              NEAR. Appearance standard (Duff, Dec 17 2026): each entry's "appearance" declares
+              third_eye and ear_piercings (true / false / "required"); a portrait recorded as approved
+              fails unless both are true, except a PRE_STANDARD master whose later_pass flag names
+              that exact portrait's hash (printed as FLAG). Pixels are Torque's intake gate, not this
+              lint. Backdrop, no text, bare paws and 64px legibility are visual calls for Torque's
               intake, not this lint.
 4 naming      art assets (images, models, textures under assets/, audio excluded) must be named
               <game>_<category>_<name>_v<N>.<ext>, <game> = the last part of the declared package.
@@ -237,6 +241,14 @@ def naming(a):
 
 CREW = ["Torque", "Reynard", "Blitzo", "Vig", "Claude", "Codex", "Shug", "Draper", "Duet", "Gemini"]
 CREW_DIR = "branding/crew"
+# Appearance standard (Duff's ruling, Dec 17 2026): every crew fox portrait carries a third-eye
+# marking centered on the forehead and stacked ear piercings. The lint can't judge pixels; it checks
+# the declared record in crew.json ("appearance"), which Torque's visual intake gate verifies.
+STANDARD = ("third_eye", "ear_piercings")
+# The masters approved before the standard. Only these may carry a "later_pass" flag for a missing
+# feature (Duff: "flagged for a later pass, not reopened now"), and only for the exact portrait the
+# flag names: new art voids the flag and must meet the standard.
+PRE_STANDARD = ("Torque", "Vig", "Blitzo", "Claude", "Codex", "Draper", "Duet", "Gemini")
 CREW_URL = "https://raw.githubusercontent.com/duffpowell-commits/godot-game-starter/main/"
 
 
@@ -328,6 +340,7 @@ def crew(a):
             else:
                 approved = json.loads(urllib.request.urlopen(CREW_URL + "page_kit/crew.json", timeout=30).read())["crew"]
             appr = {(str(e.get("name")), k): (e.get(k) or {}) for e in approved for k in KINDS}
+            appr_look = {str(e.get("name")): e.get("appearance") for e in approved}
         except (OSError, ValueError, KeyError, TypeError) as ex:
             appr = None
             out.append("can't read the starter's crew manifest, the approval record (%s)" % ex)
@@ -341,6 +354,8 @@ def crew(a):
                         out.append("%s %s in crew.json differs from the starter's approved manifest (here %s %s..., approved %s %s...)"
                                    % (e.get("name"), k, mine.get("path"), str(mine.get("sha256", ""))[:12],
                                       theirs.get("path"), str(theirs.get("sha256", ""))[:12]))
+                if e.get("appearance") != appr_look.get(str(e.get("name"))):
+                    out.append("%s appearance in crew.json differs from the starter's approved manifest" % e.get("name"))
     for e in entries:
         n = str(e.get("name", ""))
         slug = re.sub(r"[^a-z0-9]", "", n.lower())
@@ -374,6 +389,42 @@ def crew(a):
                 got = Image.open(io.BytesIO(data)).size
                 if got != size:
                     out.append("%s: %s is %dx%d, needs %dx%d" % (n, path, got[0], got[1], size[0], size[1]))
+    # Appearance standard: approved portraits must declare both features true (see STANDARD).
+    for e in entries:
+        n = str(e.get("name", ""))
+        look = e.get("appearance")
+        if not isinstance(look, dict):
+            out.append("%s: no appearance record (needs %s)" % (n, " + ".join(STANDARD)))
+            continue
+        portrait_sha = str((e.get("portrait") or {}).get("sha256", "")).lower()
+        approved = bool(re.match(r"^[0-9a-f]{64}$", portrait_sha))
+        later = look.get("later_pass")
+        for f in STANDARD:
+            v = look.get(f, None)
+            if f not in look:
+                out.append("%s: appearance.%s is missing (the standard applies to all ten)" % (n, f))
+            elif v is True:
+                continue
+            elif v == "required":
+                if approved:
+                    out.append("%s: portrait is recorded as approved but appearance.%s is only declared "
+                               "required; Torque's intake must verify it and set true" % (n, f))
+            elif v is False:
+                ok_flag = (approved and n in PRE_STANDARD and isinstance(later, dict)
+                           and str(later.get("ruling", "")).strip()
+                           and str(later.get("portrait_sha256", "")).lower() == portrait_sha)
+                if ok_flag:
+                    print("  FLAG later pass: %s lacks %s (%s)" % (n, f, later["ruling"]))
+                elif approved and n in PRE_STANDARD and isinstance(later, dict):
+                    out.append("%s: appearance.%s is false and its later_pass flag doesn't cover this portrait "
+                               "(flagged %s..., portrait %s...); new art must meet the standard"
+                               % (n, f, str(later.get("portrait_sha256", ""))[:12], portrait_sha[:12]))
+                elif approved:
+                    out.append("%s: portrait is recorded as approved while appearance.%s is false" % (n, f))
+                else:
+                    out.append("%s: appearance.%s is false; declare it required until the portrait lands" % (n, f))
+            else:
+                out.append("%s: appearance.%s must be true, false or \"required\" (got %r)" % (n, f, v))
     # Local copies (Duff's ruling, Dec 17 2026: games may hold their own copy of the crew art).
     # A copy is LEGAL when byte-identical to an approved, verified master. It FAILS when it is:
     #   divergent/unapproved - an art file in a crew location (anywhere under branding/crew/, or
