@@ -3,7 +3,9 @@
 #   1. The keystone (signing/keystone.keystore.enc, unlocked by the KEYSTONE_PASS secret). If this
 #      repo has no copy yet it is fetched from godot-game-starter (public), and its fingerprint must
 #      match signing/keystone.sha256.
-#   2. Else a throwaway key + a warning (that APK can't update an installed copy).
+#   2. Else it FAILS (exit 1). No throwaway key, ever (Torque work order, Dec 16 2026): an APK
+#      signed with a throwaway key can never update an installed copy (the hunter failure).
+#      tools/check_signing.py proves this in CI.
 # Key inside: alias androiddebugkey, store/key password android. The encryption is the real lock.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -34,9 +36,10 @@ if [ -n "$KP" ] && [ -f "$ENC" ]; then
   echo "::error::KEYSTONE_PASS doesn't unlock the keystone (wrong passphrase, or the file changed)."
   exit 1
 fi
-[ -f "$ENC" ] && echo "::warning::KEYSTONE_PASS not set in this repo (docs/SIGNING.md)."
-rm -f "$OUT"  # a failed decrypt can leave junk that keytool would refuse to overwrite
-echo "::warning::Throwaway signing key: this APK can't update an installed copy. See docs/SIGNING.md"
-keytool -genkeypair -keystore "$OUT" -storepass android -alias androiddebugkey -keypass android \
-  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" 2>&1 | grep -v "_JAVA_OPTIONS\|JAVA_TOOL_OPTIONS" || true
-keytool -list -keystore "$OUT" -storepass android -alias androiddebugkey >/dev/null 2>&1 || { echo "::error::throwaway keystore unreadable"; exit 1; }
+rm -f "$OUT"
+if [ ! -f "$ENC" ]; then
+  echo "::error::No keystone in signing/ and it couldn't be fetched. Refusing to sign (docs/SIGNING.md)."
+else
+  echo "::error::KEYSTONE_PASS is not set in this repo. Refusing to sign with a throwaway key (docs/SIGNING.md)."
+fi
+exit 1
