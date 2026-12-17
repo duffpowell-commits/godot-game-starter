@@ -1,65 +1,164 @@
 {
-  "naming": "branding/crew/studio_crew_<name>_v<N>.png",
   "crew": [
     {
       "name": "Torque",
       "role": "Fixture role for Torque",
-      "portrait": "branding/crew/studio_crew_torque_v1.png",
-      "sha256": "ffe48295138d2fb5e119398b350f054513382402459495b58fd505fe883b80b1"
+      "portrait": {
+        "path": "branding/crew/studio_crew_torque_portrait_v1.png",
+        "sha256": "59f39b0a4afe57dc9c7678444e739663dbffc4363ac39a9b256c53ef00e9ce12"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_torque_thumb_v1.png",
+        "sha256": "e9599d8ca044406fd18be9434c43d63b7981e02e911cc9cc183650f07e88b854"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_torque_ref_v1.png",
+        "sha256": "1993973a3c50431dd6ee57fcd66764fac70ecba036450009fb657c848d62b4cb"
+      }
     },
     {
       "name": "Reynard",
       "role": "Fixture role for Reynard",
-      "portrait": "branding/crew/studio_crew_reynard_v1.png",
-      "sha256": "315b551bca96b8dc6c8bf7a0eeefa1a4bfa6dfb887cc7e649a8c50376b684950"
+      "portrait": {
+        "path": "branding/crew/studio_crew_reynard_portrait_v1.png",
+        "sha256": "692baebb4b6e562f203f69a419ae536b88db3c74c876a8e8bfdcfeace4b6635c"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_reynard_thumb_v1.png",
+        "sha256": "030c43330339956eba239ce022499c5703eaff8e563e4a589e41bec43dd99809"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_reynard_ref_v1.png",
+        "sha256": "86c71327981899005936a4f977c2de0e3d3dc92e8c92f535f8bcb81f068051e3"
+      }
     },
     {
       "name": "Blitzo",
       "role": "Fixture role for Blitzo",
-      "portrait": "branding/crew/blitzo_portrait.png",
-      "sha256": "3dfb4d41ea66dabda773251bac2ea730f5417dfee170c3b8a6f21cf2adeb8cf4"
+      "portrait": {
+        "path": "branding/crew/blitzo_portrait.png",
+        "sha256": "8ae564b2cc3a270618d6702e03cd08f33c0f7c3a0fca7a8751ea92d58625d031"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_blitzo_thumb_v1.png",
+        "sha256": "4f189be96f590d2d5a49fded1e9f084f5d9c18f5e6fd3703287678acf731ec2d"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_blitzo_ref_v1.png",
+        "sha256": "f5d3212b671bc8a6cf4f26463ee842690b08f38e5bdd144fca45bdf78535537f"
+      }
     },
     {
       "name": "Vig",
       "role": "Fixture role for Vig",
-      "portrait": "branding/crew/studio_crew_vig_v1.png",
-      "sha256": "0fc0dcc2831820a0ed851d4ec4203062eea46bbd05f2d8325cd4b56478b814f9"
+      "portrait": {
+        "path": "branding/crew/studio_crew_vig_portrait_v1.png",
+        "sha256": "5897d128877d458b6216d952e3a882d4678ba40a34725d53206fd80096eb72f9"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_vig_thumb_v1.png",
+        "sha256": "2b69cd8a7933da6f6d26144686c7534b92ae6f321fcb0a263047b7920380724a"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_vig_ref_v1.png",
+        "sha256": "50d7f6ce76b3d8059e2b0017a4e385a0c6fdf516ed45817b25d010f68b58f63b"
+      }
     },
     {
       "name": "Claude",
       "role": "Fixture role for Claude",
-      "portrait": "branding/crew/studio_crew_claude_v1.png",
-      "sha256": "978a9c4b2415d7b77c88422d90dcf57773f4c0136c0e5211df3fadaad99582eb"
+      "portrait": {
+        "path": "branding/crew/studio_crew_claude_portrait_v1.png",
+        "sha256": "81281809e7ef11c8cd94a7b2ab91c0901993debbc260cd314318cb43fa43ffca"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_claude_thumb_v1.png",
+        "sha256": "94b8afd6f43314383fdf6eee40fd5482069e9475c3be14fd703a623f730e6f23"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_claude_ref_v1.png",
+        "sha256": "784bea67e5bc6e4999c8fde95cb570abb02ba38d8207f34eb87992f2b2665190"
+      }
     },
     {
       "name": "Codex",
       "role": "Fixture role for Codex",
-      "portrait": "branding/crew/studio_crew_codex_v1.png",
-      "sha256": "826b207779f30f3ce34ac6a07f5341918adbb9db08b85d961f74884782b07acd"
+      "portrait": {
+        "path": "branding/crew/studio_crew_codex_portrait_v1.png",
+        "sha256": "4dce5ae63bac402a21b2deb9fcd1bba07197de900e03733258d933ba3d9d1943"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_codex_thumb_v1.png",
+        "sha256": "660fe9fe6d4bb8e7b2325c1b9a179bef6eab8315eb1b77a7951deaac5dc58edb"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_codex_ref_v1.png",
+        "sha256": "7cbbd158fdf87009197926e2d72ef0e50b26473ff382ef6deb7a2379f71e79d7"
+      }
     },
     {
       "name": "Shug",
       "role": "Fixture role for Shug",
-      "portrait": "branding/crew/studio_crew_shug_v1.png",
-      "sha256": "24aaf2e330c5aaf976364c79f3d5a93163c5151e853f3875e4c09246131bd9a1"
+      "portrait": {
+        "path": "branding/crew/studio_crew_shug_portrait_v1.png",
+        "sha256": "fd2ab9831cfd4ac48e33c77382c276e467b61dd9748551d09dc9597f89c5ea10"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_shug_thumb_v1.png",
+        "sha256": "22a6cf1c796ec79f959af78ace86f8ae27a441244dd6cd477c0655d4eac176d2"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_shug_ref_v1.png",
+        "sha256": "adf7a14fc1e6461ec4efe2beba2087e52ce20a55ff21314ee003b74f7e6fd2cc"
+      }
     },
     {
       "name": "Draper",
       "role": "Fixture role for Draper",
-      "portrait": "branding/crew/studio_crew_draper_v1.png",
-      "sha256": "d02d5fe86a65890ae7f8fea8409e932fab84a429a99e4ad1f97f53c17e7046c1"
+      "portrait": {
+        "path": "branding/crew/studio_crew_draper_portrait_v1.png",
+        "sha256": "67b834fda5af52c26d46418293f8fa4fd22d735daba69006ecf93770f719167e"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_draper_thumb_v1.png",
+        "sha256": "65e45a6e36fdb1fb68302f500d28ebccf855a1370c1d82d9d6936b46b772f216"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_draper_ref_v1.png",
+        "sha256": "830ffc72d484e6da149f5e4e5534ac9ed0440af351d04064570556f7f6449d53"
+      }
     },
     {
       "name": "Duet",
       "role": "Fixture role for Duet",
-      "portrait": "branding/crew/studio_crew_duet_v1.png",
-      "sha256": "76498430cf42377a13df52ab503dc91171deb4649742acff8a8c212f898b45c6"
+      "portrait": {
+        "path": "branding/crew/studio_crew_duet_portrait_v1.png",
+        "sha256": "9878f6d752955291f62bdfe10021c06b3cbdc81ebd8d2e9a381c005f8e84d402"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_duet_thumb_v1.png",
+        "sha256": "be06ed91f700ae53a0d7227e178434579afd1abb16385635911bcfdd8895c37b"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_duet_ref_v1.png",
+        "sha256": "d0c18460ac4ecc182060022a5e33b1dd5af7d41e635153bb19538984ffa9b0c0"
+      }
     },
     {
       "name": "Gemini",
       "role": "Fixture role for Gemini",
-      "portrait": "branding/crew/studio_crew_gemini_v1.png",
-      "sha256": "886ebaf27460b31e10c3fee085725e5e0c25f6d49b641dbbb5e145c4bc3ec2e6"
+      "portrait": {
+        "path": "branding/crew/studio_crew_gemini_portrait_v1.png",
+        "sha256": "3b199fc78658b8fd54b4057da704eb0082d4dc40783b555fbd9c7ed0e300df64"
+      },
+      "thumb": {
+        "path": "branding/crew/studio_crew_gemini_thumb_v1.png",
+        "sha256": "b5b302b0cff5e48004d3fa3fadcd62980afd0dcc586844a0d43298bd4834526f"
+      },
+      "ref": {
+        "path": "branding/crew/studio_crew_gemini_ref_v1.png",
+        "sha256": "b1a59aa7853925e2221ac092163a616783bb302523b3a35c03094f4e4a12498d"
+      }
     }
   ]
 }

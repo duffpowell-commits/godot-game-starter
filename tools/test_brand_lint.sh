@@ -35,14 +35,15 @@ case_ 1 "template default unique_name com.duffpowell.starter" "disclosure: templ
 # 4. Naming contract
 case_ 0 "BRAND NAMING PASS" "naming: contract names + baselined legacy pass" $L naming --root $B/nm_pass --repo mygame
 case_ 1 "assets/art/Hero Final.png" "naming: new off-contract asset fails" $L naming --root $B/nm_fail_new --repo mygame
-# 5. Crew portraits (stand-in 16x16 portraits; starter mode = masters local, game mode = masters elsewhere)
+# 5. Crew art (Gemini's three-file contract; stand-in images, never real art)
 S="--repo godot-game-starter"
-case_ 0 "BRAND CREW PASS" "crew: full roster, masters present + hashes match passes" $L crew --root $B/crew_pass $S
-case_ 1 "Reynard: portrait branding/crew/studio_crew_reynard_v1.png doesn't exist" "crew: missing portrait file fails" $L crew --root $B/crew_fail_missing_file $S
-case_ 1 "Codex: branding/crew/studio_crew_codex_v1.png doesn't match its master hash" "crew: hash mismatch fails" $L crew --root $B/crew_fail_hash $S
-case_ 1 "isn't branding/crew/studio_crew_blitzo_v<N>.png" "crew: off-contract filename fails" $L crew --root $B/crew_fail_name $S
-case_ 1 "studio_crew_mystery_v1.png isn't listed" "crew: portrait without a listing fails" $L crew --root $B/crew_fail_unlisted $S
+case_ 0 "BRAND CREW PASS" "crew: full roster, 3 files each, sizes + hashes match passes" $L crew --root $B/crew_pass $S
+case_ 1 "Reynard: portrait branding/crew/studio_crew_reynard_portrait_v1.png doesn't exist" "crew: missing portrait fails" $L crew --root $B/crew_fail_missing_file $S
+case_ 1 "studio_crew_codex_thumb_v1.png doesn't match its master hash" "crew: thumb hash mismatch fails" $L crew --root $B/crew_fail_hash $S
+case_ 1 "isn't branding/crew/studio_crew_blitzo_portrait_v<N>.png" "crew: off-contract filename fails" $L crew --root $B/crew_fail_name $S
+case_ 1 "studio_crew_mystery_portrait_v1.png isn't listed" "crew: art without a listing fails" $L crew --root $B/crew_fail_unlisted $S
 case_ 1 "crew member Draper has no entry" "crew: character without an entry fails" $L crew --root $B/crew_fail_roster $S
+case_ 1 "studio_crew_shug_thumb_v1.png is 64x64, needs 128x128" "crew: wrong thumb size fails" $L crew --root $B/crew_fail_size $S
 case_ 0 "BRAND CREW PASS" "crew (game): manifest checked against the starter's masters passes" $L crew --root $B/crew_game_pass --repo mygame --crew-master-dir $B/crew_pass
 case_ 1 "holds local copies of crew art" "crew (game): local copy of the art fails" $L crew --root $B/crew_game_fail_copy --repo mygame --crew-master-dir $B/crew_pass
 if [ "$FAILS" = 0 ]; then echo "BRAND LINT SELFTEST PASS"; else echo "BRAND LINT SELFTEST FAIL ($FAILS)"; exit 1; fi

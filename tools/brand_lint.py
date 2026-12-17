@@ -24,14 +24,17 @@ Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
               FIXME/lorem). Presence only: the wording is Duff's to approve. page.json's "package", if
               given, must equal the declared package.
 5 crew        page_kit/crew.json lists every crew character (CREW below) once, each with a non-empty
-              one-line role, a portrait path and the master's SHA-256. Portrait naming is the
-              studio-level form of the contract: branding/crew/studio_crew_<name>_v<N>.(png|webp)
-              (<game> = "studio", <category> = "crew", <name> = the character's name, lowercased,
-              a-z0-9 only). The masters live ONLY in the starter, next to the logo master: in
-              godot-game-starter each portrait must exist locally with the recorded hash, and every
-              image in branding/crew/ must be listed (no orphans). Every other repo inherits the check,
-              not the art: each portrait is fetched from the starter's main (or --crew-master-dir) and
-              hash-checked, and a local branding/crew/ copy fails.
+              one-line role and three files (Gemini's crew-kit contract, Dec 17 2026):
+                portrait  branding/crew/studio_crew_<name>_portrait_v<N>.(png|webp)  512x512, hash-checked
+                thumb     branding/crew/studio_crew_<name>_thumb_v<N>.(png|webp)     128x128, hash-checked
+                ref       branding/crew/studio_crew_<name>_ref_v<N>.(png|webp)       any size, recorded
+              each as {"path", "sha256"}. <name> = the character's name, lowercased, a-z0-9 only (this is
+              the studio-level form of <game>_<category>_<name>_v<N>). The masters live ONLY in the
+              starter, next to the logo master: in godot-game-starter every file must exist locally with
+              its recorded hash, and every image in branding/crew/ must be listed (no orphans). Other
+              repos inherit the check, not the art: each file is fetched from the starter's main (or
+              --crew-master-dir) and checked, and a local branding/crew/ copy fails. Backdrop, no text,
+              bare paws and 64px legibility are visual calls for Torque's intake, not this lint.
 4 naming      art assets (images, models, textures under assets/, audio excluded) must be named
               <game>_<category>_<name>_v<N>.<ext>, <game> = the last part of the declared package.
               Every violation is listed; only ones not in assets/NAMING_BASELINE.txt (grandfathered
@@ -215,11 +218,28 @@ CREW_URL = "https://raw.githubusercontent.com/duffpowell-commits/godot-game-star
 
 
 # 5 -------------------------------------------------------------------------------------------
+KINDS = {"portrait": (512, 512), "thumb": (128, 128), "ref": None}  # Gemini's crew-kit contract
+
+
+def crew_bytes(a, starter, path):
+    """(bytes or None, where) for a crew file: local in the starter, else master dir, else starter main."""
+    if starter or a.crew_master_dir:
+        full = os.path.join(a.root if starter else a.crew_master_dir, path)
+        return (open(full, "rb").read() if os.path.isfile(full) else None,
+                "in the starter" if starter else "in the master dir")
+    try:
+        return urllib.request.urlopen(CREW_URL + path, timeout=30).read(), "on the starter's main"
+    except OSError:
+        return None, "on the starter's main"
+
+
 def crew(a):
+    from PIL import Image
     repo = a.repo or check_package.repo_name(a.root)
     starter = repo.lower() == STARTER_REPO and not a.crew_master_dir
+    mpath = os.path.join(a.root, "page_kit", "crew.json")
     try:
-        man = json.load(open(os.path.join(a.root, "page_kit", "crew.json")))
+        man = json.load(open(mpath))
         entries = man["crew"]
         assert isinstance(entries, list)
     except (OSError, ValueError, KeyError, AssertionError) as e:
@@ -228,12 +248,13 @@ def crew(a):
         if not starter:
             return ["--record only runs where the masters live (godot-game-starter)"]
         for e in entries:
-            full = os.path.join(a.root, str(e.get("portrait", "")))
-            if os.path.isfile(full):
-                e["sha256"] = sha(full)
-                print("  recorded %s %s" % (e["portrait"], e["sha256"][:12]))
-        json.dump(man, open(os.path.join(a.root, "page_kit", "crew.json"), "w"), indent=2, ensure_ascii=False)
-        open(os.path.join(a.root, "page_kit", "crew.json"), "a").write("\n")
+            for kind in KINDS:
+                slot = e.get(kind) or {}
+                full = os.path.join(a.root, str(slot.get("path", "")))
+                if slot.get("path") and os.path.isfile(full):
+                    slot["sha256"] = sha(full)
+                    print("  recorded %s %s" % (slot["path"], slot["sha256"][:12]))
+        open(mpath, "w").write(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
     out, listed = [], set()
     names = [str(e.get("name", "")) for e in entries]
     for n in CREW:
@@ -246,38 +267,35 @@ def crew(a):
     for e in entries:
         n = str(e.get("name", ""))
         slug = re.sub(r"[^a-z0-9]", "", n.lower())
-        path, want = str(e.get("portrait", "")), str(e.get("sha256", "")).lower()
         if not str(e.get("role", "")).strip():
             out.append("%s: role is empty" % n)
-        if not re.match(r"^%s/studio_crew_%s_v\d+\.(png|webp)$" % (CREW_DIR, re.escape(slug)), path):
-            out.append("%s: portrait path %r isn't %s/studio_crew_%s_v<N>.png" % (n, path, CREW_DIR, slug))
-            continue
-        listed.add(path)
-        if not re.match(r"^[0-9a-f]{64}$", want):
-            out.append("%s: no master SHA-256 recorded for %s" % (n, path))
-        if starter:
-            full = os.path.join(a.root, path)
-            data = open(full, "rb").read() if os.path.isfile(full) else None
-            where = "in the starter"
-        elif a.crew_master_dir:
-            full = os.path.join(a.crew_master_dir, path)
-            data = open(full, "rb").read() if os.path.isfile(full) else None
-            where = "in the master dir"
-        else:
-            try:
-                data, where = urllib.request.urlopen(CREW_URL + path, timeout=30).read(), "on the starter's main"
-            except OSError:
-                data, where = None, "on the starter's main"
-        if data is None:
-            out.append("%s: portrait %s doesn't exist %s" % (n, path, where))
-        elif re.match(r"^[0-9a-f]{64}$", want) and hashlib.sha256(data).hexdigest() != want:
-            out.append("%s: %s doesn't match its master hash (%s..., manifest %s...)"
-                       % (n, path, hashlib.sha256(data).hexdigest()[:12], want[:12]))
+        for kind, size in KINDS.items():
+            slot = e.get(kind) if isinstance(e.get(kind), dict) else {}
+            path, want = str(slot.get("path", "")), str(slot.get("sha256", "")).lower()
+            if not re.match(r"^%s/studio_crew_%s_%s_v\d+\.(png|webp)$" % (CREW_DIR, re.escape(slug), kind), path):
+                out.append("%s: %s path %r isn't %s/studio_crew_%s_%s_v<N>.png"
+                           % (n, kind, path, CREW_DIR, slug, kind))
+                continue
+            listed.add(path)
+            hashed = kind != "ref"  # portrait + thumb are hash-checked; ref is recorded (checked if given)
+            if hashed and not re.match(r"^[0-9a-f]{64}$", want):
+                out.append("%s: no master SHA-256 recorded for %s" % (n, path))
+            data, where = crew_bytes(a, starter, path)
+            if data is None:
+                out.append("%s: %s %s doesn't exist %s" % (n, kind, path, where))
+                continue
+            if re.match(r"^[0-9a-f]{64}$", want) and hashlib.sha256(data).hexdigest() != want:
+                out.append("%s: %s doesn't match its master hash (%s..., manifest %s...)"
+                           % (n, path, hashlib.sha256(data).hexdigest()[:12], want[:12]))
+            if size:
+                got = Image.open(io.BytesIO(data)).size
+                if got != size:
+                    out.append("%s: %s is %dx%d, needs %dx%d" % (n, path, got[0], got[1], size[0], size[1]))
     local = os.path.join(a.root, CREW_DIR)
     if starter and os.path.isdir(local):
         for f in sorted(os.listdir(local)):
             if f.lower().endswith(IMG) and "%s/%s" % (CREW_DIR, f) not in listed:
-                out.append("portrait %s/%s isn't listed in crew.json" % (CREW_DIR, f))
+                out.append("crew art %s/%s isn't listed in crew.json" % (CREW_DIR, f))
     elif not starter and os.path.isdir(local) and any(f.lower().endswith(IMG) for f in os.listdir(local)):
         out.append("%s/ holds local copies of crew art; games inherit the check, not the art" % CREW_DIR)
     print("  crew: %d listed, roster %d, masters %s" % (len(entries), len(CREW), "local (starter)" if starter else (a.crew_master_dir or CREW_URL)))
@@ -302,6 +320,9 @@ def main():
     for name in (CHECKS if a.check == "all" else [a.check]):
         finds = CHECKS[name](a)
         if finds:
+            if len(finds) > 5:  # print every finding, so "listed above" is true for every check
+                for f in finds:
+                    print("  - " + f)
             more = " | ... and %d more (listed above)" % (len(finds) - 5) if len(finds) > 5 else ""
             print("BRAND %s FAIL: %s%s" % (name.upper(), " | ".join(finds[:5]), more))
             rc = 1
