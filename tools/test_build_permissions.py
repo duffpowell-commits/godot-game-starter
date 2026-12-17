@@ -33,7 +33,7 @@ def main():
         assert set(download["with"]) == {"name", "path"}
         assert download["with"]["name"] == artifact
         assert "gh release upload" in publish["run"]
-    assert set(jobs) == {"test", "web", "android", "receipt", *publishers}
+    assert set(jobs) == {"test", "web", "android", "receipt", "brand", *publishers}
     commands = jobs["publish_apk"]["steps"][-1]["run"].splitlines()
     uploads = [line for line in commands if "gh release upload" in line]
     assert len(uploads) == 2 and "$APK" in uploads[0] and "version.json" in uploads[1]

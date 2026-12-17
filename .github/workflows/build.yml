@@ -79,6 +79,24 @@ jobs:
           name: renders
           path: renders
 
+  brand:
+    # Brand hooks (page kit + brand lint), inherited by every game: page kit complete, logo canonical,
+    # package + AI-disclosure present, art naming contract. Own job so a brand finding never hides
+    # the build. tools/brand_lint.py; self-test tools/test_brand_lint.sh.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Brand checks bite (pass + fail fixtures)
+        run: |
+          python3 -m pip install --quiet "pillow==11.0.0"
+          sh tools/test_brand_lint.sh
+      - name: "Brand checks on this repo"
+        run: python3 tools/brand_lint.py all
+
   web:
     # Browser build for itch.io (jams like Slapjam need a game that plays in a phone browser).
     # Single-threaded export, so itch needs no SharedArrayBuffer setting. On main the zip goes
