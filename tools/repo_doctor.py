@@ -64,6 +64,8 @@ def main():
     for name, text in (("export_presets.cfg", presets), ("project.godot", project), ("GAME_PACKAGE", gpkg)):
         if text and TEMPLATE_PKG in text:
             bad("template", "%s still contains the template package %s" % (name, TEMPLATE_PKG))
+    if gpkg and repo.lower() != STARTER_REPO and gpkg.strip().splitlines()[0].strip() in check_package.STARTER_PKGS:
+        bad("template", "GAME_PACKAGE still declares the starter's own package %s" % gpkg.strip().splitlines()[0].strip())
     if repo.lower() != STARTER_REPO:
         if project and re.search(r'^config/name="%s"' % TEMPLATE_NAME, project, re.M):
             bad("template", 'project.godot config/name is still "%s"' % TEMPLATE_NAME)

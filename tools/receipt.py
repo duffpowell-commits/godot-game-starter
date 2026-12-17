@@ -24,29 +24,55 @@ def measure(path):
     return {"name": os.path.basename(path), "bytes": n, "sha256": h.hexdigest()}
 
 
+def dupes(names):
+    seen, d = set(), []
+    for n in names:
+        if n in seen and n not in d:
+            d.append(n)
+        seen.add(n)
+    return d
+
+
 def make(a):
+    d = dupes(os.path.basename(p) for p in a.files)
+    if d:  # one name, two files: a receipt keyed by name can't say which one it measured
+        print("RECEIPT MAKE FAIL: duplicate file name(s) %s" % ", ".join(d))
+        return 1
     items = [measure(p) for p in a.files]
     for it in items:
         print("RECEIPT %s %d %s" % (it["name"], it["bytes"], it["sha256"]))
-    doc = {"head": a.head, "run": a.run, "artifacts": items}
+    doc = {"head": a.head, "source": a.source, "run": a.run, "artifacts": items}
     if a.json:
         json.dump(doc, open(a.json, "w"), indent=2)
     if a.md:
         rows = "\n".join("| `%s` | %s | `%s` |" % (it["name"], format(it["bytes"], ","), it["sha256"]) for it in items)
         open(a.md, "w").write(
-            "%s\n**Gate B receipt (CI-computed)** for head `%s`%s\n\n| artifact | bytes | sha256 |\n|---|---:|---|\n%s\n\n"
+            "%s\n**Gate B receipt (CI-computed)** for head `%s`%s%s\n\n| artifact | bytes | sha256 |\n|---|---:|---|\n%s\n\n"
             "Recomputed by CI from the built files. A receipt that doesn't match these numbers isn't for this build. "
             "Check a download with `sha256sum`, or `python3 tools/receipt.py verify receipt.json FILE`.\n"
-            % (MARKER, a.head or "?", (" — [run](%s)" % a.run) if a.run else "", rows))
+            % (MARKER, a.head or "?",
+               ("; built from verified checkout `%s`" % a.source) if a.source else "",
+               (" — [run](%s)" % a.run) if a.run else "", rows))
     return 0
 
 
 def verify(a):
     try:
         doc = json.load(open(a.receipt))
+        names = [it["name"] for it in doc["artifacts"]]
         want = {it["name"]: it for it in doc["artifacts"]}
     except (OSError, ValueError, KeyError, TypeError) as e:
         print("RECEIPT VERIFY FAIL: unreadable receipt (%s)" % e)
+        return 1
+    # Duplicate names on either side would let one entry silently stand for two files
+    # (Codex review of 1b5d745, finding 3), so both sides must be unique before comparing.
+    d = dupes(names)
+    if d:
+        print("RECEIPT VERIFY FAIL: receipt lists %s more than once" % ", ".join(d))
+        return 1
+    d = dupes(os.path.basename(p) for p in a.files)
+    if d:
+        print("RECEIPT VERIFY FAIL: two files given named %s; verify one at a time" % ", ".join(d))
         return 1
     got = {os.path.basename(p): measure(p) for p in a.files}
     for name, g in got.items():
@@ -78,6 +104,7 @@ def main():
     m.add_argument("--md")
     m.add_argument("--head")
     m.add_argument("--run")
+    m.add_argument("--source", help="the commit the artifacts were built from (verified by the caller)")
     v = sub.add_parser("verify")
     v.add_argument("receipt")
     v.add_argument("files", nargs="+")

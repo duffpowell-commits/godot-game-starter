@@ -31,6 +31,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PRs build the PR head itself, not GitHub's synthetic merge commit, so the Gate B
+          # receipt can name the exact source it measured (Codex review of 1b5d745, finding 1).
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Record + verify the source commit this job builds
+        id: src
+        env:
+          WANT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          GOT=$(git rev-parse HEAD)
+          echo "source commit: $GOT (want $WANT)"
+          [ "$GOT" = "$WANT" ] || { echo "::error::checked out $GOT, not $WANT"; exit 1; }
+          echo "sha=$GOT" >> "$GITHUB_OUTPUT"
       - name: Check build permissions
         run: /usr/bin/python3 tools/test_build_permissions.py
       - name: "Universal check 1: signing complete + unlock.sh fails closed"
@@ -104,8 +117,23 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      src: ${{ steps.src.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PRs build the PR head itself, not GitHub's synthetic merge commit, so the Gate B
+          # receipt can name the exact source it measured (Codex review of 1b5d745, finding 1).
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Record + verify the source commit this job builds
+        id: src
+        env:
+          WANT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          GOT=$(git rev-parse HEAD)
+          echo "source commit: $GOT (want $WANT)"
+          [ "$GOT" = "$WANT" ] || { echo "::error::checked out $GOT, not $WANT"; exit 1; }
+          echo "sha=$GOT" >> "$GITHUB_OUTPUT"
       - name: Install Godot + export templates
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip
@@ -158,8 +186,23 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      src: ${{ steps.src.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PRs build the PR head itself, not GitHub's synthetic merge commit, so the Gate B
+          # receipt can name the exact source it measured (Codex review of 1b5d745, finding 1).
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Record + verify the source commit this job builds
+        id: src
+        env:
+          WANT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          GOT=$(git rev-parse HEAD)
+          echo "source commit: $GOT (want $WANT)"
+          [ "$GOT" = "$WANT" ] || { echo "::error::checked out $GOT, not $WANT"; exit 1; }
+          echo "sha=$GOT" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -248,6 +291,10 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PRs build the PR head itself, not GitHub's synthetic merge commit, so the Gate B
+          # receipt can name the exact source it measured (Codex review of 1b5d745, finding 1).
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: apk
@@ -260,11 +307,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WEB_SRC: ${{ needs.web.outputs.src }}
+          APK_SRC: ${{ needs.android.outputs.src }}
           PR: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           ls -la artifacts
-          python3 tools/receipt.py make artifacts/* --json receipt.json --md receipt.md --head "$HEAD_SHA" --run "$RUN_URL"
+          # Provenance: both artifacts must come from checkouts verified equal to the PR head.
+          echo "web built from $WEB_SRC, apk built from $APK_SRC, PR head $HEAD_SHA"
+          [ "$WEB_SRC" = "$HEAD_SHA" ] && [ "$APK_SRC" = "$HEAD_SHA" ] || { echo "::error::artifact source != PR head"; exit 1; }
+          python3 tools/receipt.py make artifacts/* --json receipt.json --md receipt.md --head "$HEAD_SHA" --source "$HEAD_SHA" --run "$RUN_URL"
           python3 tools/receipt.py verify receipt.json artifacts/*
           cat receipt.md >> "$GITHUB_STEP_SUMMARY"
           ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --paginate \

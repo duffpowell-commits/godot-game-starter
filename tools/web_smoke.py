@@ -5,8 +5,9 @@ Usage: python3 tools/web_smoke.py WEB_DIR [--timeout SECONDS] [--shot OUT.png]
 Last line: WEB SMOKE PASS, or WEB SMOKE FAIL: <reason> with exit 1.
 
 Serves WEB_DIR over http on 127.0.0.1, opens index.html in headless Chromium (software WebGL), and
-polls the page's <canvas> for up to --timeout seconds (default 60). PASS as soon as the canvas has
-a real size and its pixels are not blank. Blank means: no canvas, a 0-size canvas, or a frame
+polls the game canvas (#canvas, else the first <canvas>) for up to --timeout seconds (default 60).
+PASS as soon as the canvas has a real size and its OWN pixels are not blank: everything else on the
+page is hidden before each judged frame (see ISOLATE_JS), so an overlay can't pass for a frame. Blank means: no canvas, a 0-size canvas, or a frame
 where one colour covers more than 98% of the canvas or there are fewer than 16 distinct colours
 (a black/clear canvas, or one flat fill). The last frame is saved to --shot either way.
 
@@ -38,6 +39,32 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+
+# Judge only the canvas's OWN paint (Codex review of 1b5d745, finding 2): a loading overlay, or a CSS
+# background on the canvas element, can make the canvas's rectangle look busy while the canvas itself
+# is empty. Before each frame is judged, every element and pseudo-element except the target canvas is
+# hidden, the root gets one flat colour, and the canvas's own CSS paint (background, filter, border,
+# shadow) is stripped. What's left in the screenshot is what the canvas drew; an unpainted canvas
+# shows the flat root colour and fails as blank.
+ISOLATE_JS = """() => {
+  const c = document.querySelector('canvas#canvas') || document.querySelector('canvas');
+  if (!c) return false;
+  document.querySelectorAll('[data-smoke-target]').forEach(e => e.removeAttribute('data-smoke-target'));
+  c.setAttribute('data-smoke-target', '1');
+  if (!document.getElementById('smoke-isolate')) {
+    const st = document.createElement('style');
+    st.id = 'smoke-isolate';
+    st.textContent = `html { background: #000 !important; background-image: none !important; }
+      * { visibility: hidden !important; }
+      *::before, *::after { content: none !important; display: none !important; }
+      canvas[data-smoke-target] { visibility: visible !important; opacity: 1 !important;
+        background: none !important; background-image: none !important; filter: none !important;
+        box-shadow: none !important; border: 0 !important; outline: 0 !important; }`;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  return true;
+}"""
 
 
 def blank_reason(png_bytes):
@@ -84,7 +111,8 @@ def main():
             page.goto(url, wait_until="load", timeout=30000)
             deadline = time.time() + a.timeout
             while time.time() < deadline:
-                canvas = page.query_selector("canvas")
+                page.evaluate(ISOLATE_JS)
+                canvas = page.query_selector("canvas[data-smoke-target]")
                 if canvas is None:
                     reason = "no <canvas> on the page"
                 else:

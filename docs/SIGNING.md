@@ -4,7 +4,9 @@ Android only installs an update over an app signed with the same key. Every Duff
 with ONE key, the **keystone**: `signing/keystone.keystore.enc` (encrypted) + `signing/keystone.sha256`
 (its public fingerprint), unlocked in CI by the repo secret **KEYSTONE_PASS**. Games made from this
 template carry it already. **Lethemoor is the exception**: it keeps its own key, separate on purpose.
-Different games keep different package names (`com.duffpowell.<repo>`), so they install side by side.
+Different games keep different package names, so they install side by side. New games use
+`com.studio3idfox.<game>` (docs/NEW_GAME.md step 1); a package that already shipped keeps its name
+in `GAME_PACKAGE`, because a package is permanent once an APK ships under it.
 
 ## Making the keystone (once, ever; from the phone)
 1. Pick a passphrase: 5+ random words (spaces are ignored, 20+ letters). **Save it in your password
