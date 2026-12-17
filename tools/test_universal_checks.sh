@@ -1,5 +1,5 @@
 #!/bin/sh
-# Self-test for the four universal checks (Torque work order, Dec 16 2026). Each check runs on one
+# Self-test for the five universal checks (Torque work order, Dec 16 2026). Each check runs on one
 # fixture it must PASS and at least one it must FAIL, with the expected reason, so a check that
 # stopped biting turns this red. Fixtures: tests/fixtures/universal/.
 # Usage: tools/test_universal_checks.sh [--no-web]  -> last line UNIVERSAL CHECKS PASS
@@ -28,6 +28,14 @@ case_ 1 "does not match the declared package" "package: preset for another game 
 # 4. Gate B receipt verify
 case_ 0 "RECEIPT VERIFY PASS" "receipt: matching size + sha256 passes" python3 tools/receipt.py verify $F/receipt/receipt_pass.json $F/receipt/artifact.apk
 case_ 1 "sha256 is" "receipt: tampered sha256 fails" python3 tools/receipt.py verify $F/receipt/receipt_fail_tampered.json $F/receipt/artifact.apk
+# 5. Repo doctor (Discussion #1): one passing repo, one failing repo per finding kind
+D="python3 tools/repo_doctor.py --repo mygame"
+case_ 0 "REPO DOCTOR PASS" "doctor: clean game repo passes" $D --root $F/doctor_pass --signing-dir $F/sig_pass
+case_ 1 "template: export_presets.cfg still contains the template package" "doctor: template package + Starter Game fails" $D --root $F/doctor_fail_template --signing-dir $F/sig_pass
+case_ 1 "engine: build.yml GODOT_VERSION is '4.7.2-stable'" "doctor: engine not pinned to 4.8 fails" $D --root $F/doctor_fail_engine --signing-dir $F/sig_pass
+case_ 1 "presets: export_presets.cfg is missing" "doctor: missing export presets fails" $D --root $F/doctor_fail_presets --signing-dir $F/sig_pass
+case_ 1 "naming: signing/mygame.keystore.enc doesn't follow the shared naming" "doctor: off-name signing references fail" $D --root $F/doctor_fail_naming --signing-dir $F/sig_bad_names
+case_ 1 "fail-open: unlock.sh succeeds with KEYSTONE_PASS unset" "doctor: fail-open unlock.sh fails" $D --root $F/doctor_pass --signing-dir $F/sig_fail_open
 # 2. Web export smoke
 if [ "$1" != "--no-web" ]; then
   case_ 0 "WEB SMOKE PASS" "web: canvas with a real first frame passes" python3 tools/web_smoke.py $F/web_pass --timeout 20

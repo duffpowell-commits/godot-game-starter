@@ -40,7 +40,9 @@ jobs:
       - name: "Universal check 3: Android package identity"
         # The Android preset's unique_name must be this repo's package and never com.duffpowell.starter.
         run: python3 tools/check_package.py
-      - name: Universal checks bite (pass + fail fixtures for checks 1, 3, 4)
+      - name: "Universal check 5: repo doctor (template leftovers, 4.8 pin, presets, signing names, fail-closed)"
+        run: python3 tools/repo_doctor.py
+      - name: Universal checks bite (pass + fail fixtures for checks 1, 3, 4, 5)
         run: sh tools/test_universal_checks.sh --no-web
       - name: Install Godot
         run: |
@@ -111,6 +113,10 @@ jobs:
           test -f build/web/index.html && test -f build/web/index.wasm && test -f build/web/index.pck
           (cd build/web && zip -q -r "../../$WEBZIP" .)
           ls -la build/web "$WEBZIP"
+      - uses: actions/setup-python@v5
+        # 3.12: the runner's default Python 3.14 has no greenlet wheel for playwright 1.49 (build #85).
+        with:
+          python-version: "3.12"
       - name: "Universal check 2: web export boots and draws a non-blank first frame"
         # Headless Chromium (software WebGL) loads the export; a blank or canvas-dead export fails.
         run: |
