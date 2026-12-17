@@ -49,4 +49,6 @@ case_ 1 "crew member Draper has no entry" "crew: character without an entry fail
 case_ 1 "studio_crew_shug_thumb_v1.png is 64x64, needs 128x128" "crew: wrong thumb size fails" $L crew --root $B/crew_fail_size $S
 case_ 0 "BRAND CREW PASS" "crew (game): manifest checked against the starter's masters passes" $L crew --root $B/crew_game_pass --repo mygame --crew-master-dir $B/crew_pass
 case_ 1 "holds local copies of crew art" "crew (game): local copy of the art fails" $L crew --root $B/crew_game_fail_copy --repo mygame --crew-master-dir $B/crew_pass
+case_ 1 "local copy of crew master branding/crew/studio_crew_codex_portrait_v1.png at assets/art/mygame_ui_avatar_v1.png" "crew (game): renamed copy elsewhere fails" $L crew --root $B/crew_game_fail_renamed --repo mygame --crew-master-dir $B/crew_pass
+case_ 1 "branding/crew/archive/avatar.png" "crew (game): nested copy under branding/crew fails" $L crew --root $B/crew_game_fail_nested --repo mygame --crew-master-dir $B/crew_pass
 if [ "$FAILS" = 0 ]; then echo "BRAND LINT SELFTEST PASS"; else echo "BRAND LINT SELFTEST FAIL ($FAILS)"; exit 1; fi

@@ -273,7 +273,7 @@ def crew(a):
                     slot["sha256"] = sha(full)
                     print("  recorded %s %s" % (slot["path"], slot["sha256"][:12]))
         open(mpath, "w").write(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
-    out, listed = [], set()
+    out, listed, masters = [], set(), {}  # masters: (size, sha256) -> path, verified bytes only
     names = [str(e.get("name", "")) for e in entries]
     for n in CREW:
         if names.count(n) == 0:
@@ -302,9 +302,12 @@ def crew(a):
             if data is None:
                 out.append("%s: %s %s doesn't exist %s" % (n, kind, path, where))
                 continue
-            if re.match(r"^[0-9a-f]{64}$", want) and hashlib.sha256(data).hexdigest() != want:
+            got_sha = hashlib.sha256(data).hexdigest()
+            if re.match(r"^[0-9a-f]{64}$", want) and got_sha != want:
                 out.append("%s: %s doesn't match its master hash (%s..., manifest %s...)"
-                           % (n, path, hashlib.sha256(data).hexdigest()[:12], want[:12]))
+                           % (n, path, got_sha[:12], want[:12]))
+            elif got_sha == want or (kind == "ref" and not want):
+                masters[(len(data), got_sha)] = path
             if size:
                 got = Image.open(io.BytesIO(data)).size
                 if got != size:
@@ -314,8 +317,30 @@ def crew(a):
         for f in sorted(os.listdir(local)):
             if f.lower().endswith(IMG) and "%s/%s" % (CREW_DIR, f) not in listed:
                 out.append("crew art %s/%s isn't listed in crew.json" % (CREW_DIR, f))
-    elif not starter and os.path.isdir(local) and any(f.lower().endswith(IMG) for f in os.listdir(local)):
-        out.append("%s/ holds local copies of crew art; games inherit the check, not the art" % CREW_DIR)
+    elif not starter and os.path.isdir(local):
+        nested = sorted(os.path.relpath(os.path.join(d, f), a.root).replace(os.sep, "/")
+                        for d, _, fs in os.walk(local) for f in fs if f.lower().endswith(IMG))
+        if nested:  # any depth, any name (Codex review of 323c05a)
+            out.append("%s/ holds local copies of crew art (%s); games inherit the check, not the art"
+                       % (CREW_DIR, ", ".join(nested[:3]) + (" ..." if len(nested) > 3 else "")))
+    # Content scan (Codex review of 323c05a): a master's bytes anywhere else in the repo are a local
+    # copy, whatever the file is called or wherever it sits. Size first, so only same-size files are
+    # hashed. The starter's own branding/crew/ is where the masters live, so it's skipped there.
+    sizes = {sz for sz, _ in masters}
+    for d, dirs, fs in os.walk(a.root):
+        dirs[:] = [x for x in dirs if x not in (".git", ".godot", "node_modules")]
+        rel_d = os.path.relpath(d, a.root).replace(os.sep, "/")
+        if starter and (rel_d == CREW_DIR or rel_d.startswith(CREW_DIR + "/")):
+            continue
+        for f in fs:
+            full = os.path.join(d, f)
+            try:
+                sz = os.path.getsize(full)
+            except OSError:
+                continue
+            if sz in sizes and (sz, sha(full)) in masters:
+                rel = os.path.relpath(full, a.root).replace(os.sep, "/")
+                out.append("local copy of crew master %s at %s" % (masters[(sz, sha(full))], rel))
     print("  crew: %d listed, roster %d, masters %s" % (len(entries), len(CREW), "local (starter)" if starter else (a.crew_master_dir or CREW_URL)))
     return out
 
