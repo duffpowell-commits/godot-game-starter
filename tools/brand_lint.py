@@ -40,8 +40,9 @@ Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
               fails as a renamed-and-modified copy. Limit: a cropped copy (~5%+) can fall outside
               NEAR. Appearance standard (Duff, Dec 17 2026): each entry's "appearance" declares
               third_eye and ear_piercings (true / false / "required"); a portrait recorded as approved
-              fails unless both are true, except a PRE_STANDARD master whose later_pass flag names
-              that exact portrait's hash (printed as FLAG). Pixels are Torque's intake gate, not this
+              fails unless both are true, except one of the eight pre-standard masters whose
+              later_pass flag, manifest hash and verified portrait bytes all equal its pin in
+              PRE_STANDARD_PINS, with a non-blank ruling (printed as FLAG). Any other flag fails. Pixels are Torque's intake gate, not this
               lint. Backdrop, no text, bare paws and 64px legibility are visual calls for Torque's
               intake, not this lint.
 4 naming      art assets (images, models, textures under assets/, audio excluded) must be named
@@ -245,10 +246,24 @@ CREW_DIR = "branding/crew"
 # marking centered on the forehead and stacked ear piercings. The lint can't judge pixels; it checks
 # the declared record in crew.json ("appearance"), which Torque's visual intake gate verifies.
 STANDARD = ("third_eye", "ear_piercings")
-# The masters approved before the standard. Only these may carry a "later_pass" flag for a missing
-# feature (Duff: "flagged for a later pass, not reopened now"), and only for the exact portrait the
-# flag names: new art voids the flag and must meet the standard.
-PRE_STANDARD = ("Torque", "Vig", "Blitzo", "Claude", "Codex", "Draper", "Duet", "Gemini")
+# The masters approved before the standard, pinned HERE, in the lint's own rule data, by the SHA-256
+# of the portrait Duff approved (crew-portrait-sets-8.zip, Dec 17 2026; equal to the committed files
+# and to crew.json at a321023). Only these may carry a "later_pass" flag for a missing feature (Duff:
+# "flagged for a later pass, not reopened now"), and a flag counts only when the flag's hash, the
+# manifest's portrait hash and the verified bytes of the portrait all equal the pin below. The pins
+# don't come from the candidate manifest, so editing both manifest hashes together can't move the
+# exception onto new art (Codex review of a321023, finding 1). New art must meet the standard.
+# Changing a pin is a reviewed change to this file.
+PRE_STANDARD_PINS = {
+    "Torque": "50958392998a5ee0b36a250a159b0a99e6d17be8f59846bb610b49f76ee70e5f",
+    "Vig": "7727fd8557605a7dcad6d774e73be09fb32bfde2d196ef55baf5e4ab3ec8ed1d",
+    "Blitzo": "a9da879dda1fb8ba6ced7aa5a9c2c01a2634f42b0a400c574905a95712337fe6",
+    "Claude": "201c7d4a97e1dba02cf654e8dab795321ee71bd2e2ba49a309ecb0e1230173f3",
+    "Codex": "d632cc9c772b9a34590f5a08e260499b0dbdee59c930ed11449af2d977b2e280",
+    "Draper": "223b523377f9efb1e2c435f57e3d50a2bb0ba093d09260a54a4c08e9bd50490a",
+    "Duet": "4393af76f16bd0abe17c1055ec4d0500a05f707f8161d865d9e448e8fd68f954",
+    "Gemini": "205365c697902ed78bc0b41b9ff9a126886a6dda34c69aa2a93af5f61d960492",
+}
 CREW_URL = "https://raw.githubusercontent.com/duffpowell-commits/godot-game-starter/main/"
 
 
@@ -325,6 +340,7 @@ def crew(a):
                     print("  recorded %s %s" % (slot["path"], slot["sha256"][:12]))
         open(mpath, "w").write(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
     out, listed, masters, near = [], set(), {}, {}  # masters: (size, sha256) -> path; near: path -> dHash
+    verified_portrait = {}  # name -> SHA-256 of the portrait bytes actually read
     names = [str(e.get("name", "")) for e in entries]
     for n in CREW:
         if names.count(n) == 0:
@@ -377,6 +393,8 @@ def crew(a):
                 out.append("%s: %s %s doesn't exist %s" % (n, kind, path, where))
                 continue
             got_sha = hashlib.sha256(data).hexdigest()
+            if kind == "portrait":
+                verified_portrait[n] = got_sha
             if re.match(r"^[0-9a-f]{64}$", want) and got_sha != want:
                 out.append("%s: %s doesn't match its master hash (%s..., manifest %s...)"
                            % (n, path, got_sha[:12], want[:12]))
@@ -398,7 +416,28 @@ def crew(a):
             continue
         portrait_sha = str((e.get("portrait") or {}).get("sha256", "")).lower()
         approved = bool(re.match(r"^[0-9a-f]{64}$", portrait_sha))
-        later = look.get("later_pass")
+        # Any supplied flag is validated first, whether or not a field is false (Codex review of
+        # a321023, finding 2): eligibility, a real ruling, and the pinned historical digest.
+        flag_ok = False
+        if "later_pass" in look:
+            later, pin = look["later_pass"], PRE_STANDARD_PINS.get(n)
+            ruling = later.get("ruling") if isinstance(later, dict) else None
+            if pin is None:
+                out.append("%s: later_pass is only for the eight pre-standard masters (%s)"
+                           % (n, ", ".join(PRE_STANDARD_PINS)))
+            elif not isinstance(later, dict):
+                out.append("%s: later_pass must be an object with ruling + portrait_sha256" % n)
+            elif not isinstance(ruling, str) or not ruling.strip():
+                out.append("%s: later_pass has no ruling (got %r); a flag needs the ruling as text" % (n, ruling))
+            elif str(later.get("portrait_sha256", "")).lower() != pin:
+                out.append("%s: later_pass names portrait %s..., not the pinned pre-standard master %s...; "
+                           "new art must meet the standard" % (n, str(later.get("portrait_sha256", ""))[:12], pin[:12]))
+            elif portrait_sha != pin or verified_portrait.get(n) != pin:
+                out.append("%s: later_pass covers only the pinned pre-standard portrait %s..., but the portrait is "
+                           "now %s... (manifest) / %s... (bytes); new art must meet the standard"
+                           % (n, pin[:12], portrait_sha[:12], str(verified_portrait.get(n, "unread"))[:12]))
+            else:
+                flag_ok = True
         for f in STANDARD:
             v = look.get(f, None)
             if f not in look:
@@ -410,15 +449,8 @@ def crew(a):
                     out.append("%s: portrait is recorded as approved but appearance.%s is only declared "
                                "required; Torque's intake must verify it and set true" % (n, f))
             elif v is False:
-                ok_flag = (approved and n in PRE_STANDARD and isinstance(later, dict)
-                           and str(later.get("ruling", "")).strip()
-                           and str(later.get("portrait_sha256", "")).lower() == portrait_sha)
-                if ok_flag:
-                    print("  FLAG later pass: %s lacks %s (%s)" % (n, f, later["ruling"]))
-                elif approved and n in PRE_STANDARD and isinstance(later, dict):
-                    out.append("%s: appearance.%s is false and its later_pass flag doesn't cover this portrait "
-                               "(flagged %s..., portrait %s...); new art must meet the standard"
-                               % (n, f, str(later.get("portrait_sha256", ""))[:12], portrait_sha[:12]))
+                if flag_ok:
+                    print("  FLAG later pass: %s lacks %s (%s)" % (n, f, look["later_pass"]["ruling"].strip()))
                 elif approved:
                     out.append("%s: portrait is recorded as approved while appearance.%s is false" % (n, f))
                 else:

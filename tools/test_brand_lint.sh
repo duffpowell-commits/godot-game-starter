@@ -69,7 +69,11 @@ case_ 1 "branding/crew/archive/avatar.png isn't listed in crew.json" "crew: tint
 case_ 1 "Codex: portrait is recorded as approved while appearance.third_eye is false" "standard: approved entry with third_eye false fails" $L crew --root $B/crew_fail_std_false $S
 case_ 1 "Vig: appearance.ear_piercings is missing" "standard: missing field fails" $L crew --root $B/crew_fail_std_missing $S
 case_ 0 "FLAG later pass: Claude lacks third_eye" "standard: pre-standard master flagged for its exact portrait passes with a FLAG" $L crew --root $B/crew_pass_std_later_pass $S
-case_ 1 "Claude: appearance.third_eye is false and its later_pass flag doesn't cover this portrait" "standard: flag voided by new portrait art fails" $L crew --root $B/crew_fail_std_later_pass_stale $S
-case_ 1 "Reynard: portrait is recorded as approved while appearance.third_eye is false" "standard: later_pass on a non-pre-standard character fails" $L crew --root $B/crew_fail_std_flag_not_allowed $S
+case_ 1 "Claude: later_pass names portrait" "standard: flag naming a non-pinned hash fails" $L crew --root $B/crew_fail_std_later_pass_stale $S
+case_ 1 "Claude: later_pass names portrait" "standard: new art with BOTH manifest hashes moved fails (Codex a321023 #1)" $L crew --root $B/crew_fail_std_flag_both_hashes $S
+case_ 1 "Claude: later_pass covers only the pinned pre-standard portrait" "standard: flag naming the pin can't cover new art" $L crew --root $B/crew_fail_std_flag_pin_new_art $S
+case_ 1 "Claude: later_pass has no ruling (got None)" "standard: null ruling excuses nothing (Codex a321023 #2)" $L crew --root $B/crew_fail_std_null_ruling $S
+case_ 1 "Reynard: later_pass is only for the eight pre-standard masters" "standard: later_pass on a non-pre-standard character fails" $L crew --root $B/crew_fail_std_flag_not_allowed $S
+case_ 1 "Reynard: later_pass is only for the eight pre-standard masters" "standard: inert flag on a ninth character fails (Codex a321023 #2)" $L crew --root $B/crew_fail_std_flag_ninth $S
 case_ 1 "Shug: portrait is recorded as approved but appearance.third_eye is only declared required" "standard: approved while only declared required fails" $L crew --root $B/crew_fail_std_required_approved $S
 if [ "$FAILS" = 0 ]; then echo "BRAND LINT SELFTEST PASS"; else echo "BRAND LINT SELFTEST FAIL ($FAILS)"; exit 1; fi

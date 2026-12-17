@@ -13,9 +13,15 @@ Starter mode (masters local, --repo godot-game-starter):
   Appearance standard (Duff, Dec 17 2026; every stand-in declares third_eye + ear_piercings true):
   crew_fail_std_false                 approved Codex entry with third_eye false, no flag
   crew_fail_std_missing               Vig's appearance has no ear_piercings field
-  crew_pass_std_later_pass            Claude false + a later_pass flag naming its exact portrait
-  crew_fail_std_later_pass_stale      that flag, but the portrait was replaced (hash moved)
+  crew_pass_std_later_pass            Claude false + a later_pass flag, portrait = the REAL pinned
+                                      Claude master (PRE_STANDARD_PINS names real bytes)
+  crew_fail_std_later_pass_stale      a flag naming a hash that isn't the pin
+  crew_fail_std_flag_both_hashes      portrait replaced and BOTH manifest hashes moved to the new
+                                      art (Codex review of a321023, finding 1)
+  crew_fail_std_flag_pin_new_art      the flag still names the pin, but the portrait is new art
+  crew_fail_std_null_ruling           real pinned bytes, but the flag's ruling is JSON null (finding 2)
   crew_fail_std_flag_not_allowed      Reynard (not pre-standard) false + a later_pass flag
+  crew_fail_std_flag_ninth            Reynard, both features true, carrying an inert flag (finding 2)
   crew_fail_std_required_approved     Shug approved while still only declared "required"
 Game mode (masters = crew_pass via --crew-master-dir, Duff's ruling Dec 17 2026):
   crew_game_pass                      no local art
@@ -176,23 +182,52 @@ def main():
             edit(e, root)
         open(p, "w").write(json.dumps(m, indent=2) + "\n")
 
-    def flag(e):
-        return {"ruling": "fixture: Duff, Dec 17 2026 later pass", "portrait_sha256": e["portrait"]["sha256"]}
+    real_claude = "branding/crew/studio_crew_claude_portrait_v1.png"  # the pinned master (real art)
+    pin = brand_lint.PRE_STANDARD_PINS["Claude"]
+    assert hashlib.sha256(open(real_claude, "rb").read()).hexdigest() == pin, "real Claude master != pin"
+    RULING = "fixture: Duff, Dec 17 2026 later pass"
+
+    def use_real_claude(e, root):  # put the pinned real portrait at Claude's path, record its hash
+        shutil.copy(real_claude, os.path.join(root, e["portrait"]["path"]))
+        e["portrait"]["sha256"] = pin
+
+    def flagged(e, root, ruling=RULING):
+        use_real_claude(e, root)
+        e["appearance"].update(third_eye=False, ear_piercings=False,
+                               later_pass={"ruling": ruling, "portrait_sha256": pin})
 
     std("crew_fail_std_false", lambda e, r: e["name"] == "Codex" and e["appearance"].update(third_eye=False))
     std("crew_fail_std_missing", lambda e, r: e["name"] == "Vig" and e["appearance"].pop("ear_piercings"))
-    std("crew_pass_std_later_pass", lambda e, r: e["name"] == "Claude" and e["appearance"].update(
-        third_eye=False, ear_piercings=False, later_pass=flag(e)))
+    std("crew_pass_std_later_pass", lambda e, r: e["name"] == "Claude" and flagged(e, r))
+    std("crew_fail_std_null_ruling", lambda e, r: e["name"] == "Claude" and flagged(e, r, None))
 
-    def stale(e, root):
+    def stale(e, root):  # the flag names some other hash than the pin
         if e["name"] == "Claude":
-            e["appearance"].update(third_eye=False, later_pass=flag(e))
-            new = os.path.join(root, e["portrait"]["path"])  # the portrait is replaced: hash moves
-            save(pattern(1, (512, 512), "ref"), new)
-            e["portrait"]["sha256"] = hashlib.sha256(open(new, "rb").read()).hexdigest()
+            e["appearance"].update(third_eye=False, later_pass={"ruling": RULING, "portrait_sha256": e["portrait"]["sha256"]})
     std("crew_fail_std_later_pass_stale", stale)
+
+    def both_hashes(e, root):  # Codex's case: new art, and the manifest moves BOTH hashes to it
+        if e["name"] == "Claude":
+            new = os.path.join(root, e["portrait"]["path"])
+            save(pattern(1, (512, 512), "ref"), new)
+            h = hashlib.sha256(open(new, "rb").read()).hexdigest()
+            e["portrait"]["sha256"] = h
+            e["appearance"].update(third_eye=False, ear_piercings=False,
+                                   later_pass={"ruling": RULING, "portrait_sha256": h})
+    std("crew_fail_std_flag_both_hashes", both_hashes)
+
+    def pin_new_art(e, root):  # the flag still names the pin, but the portrait is new art
+        if e["name"] == "Claude":
+            new = os.path.join(root, e["portrait"]["path"])
+            save(pattern(2, (512, 512), "ref"), new)
+            e["portrait"]["sha256"] = hashlib.sha256(open(new, "rb").read()).hexdigest()
+            e["appearance"].update(third_eye=False, ear_piercings=False,
+                                   later_pass={"ruling": RULING, "portrait_sha256": pin})
+    std("crew_fail_std_flag_pin_new_art", pin_new_art)
     std("crew_fail_std_flag_not_allowed", lambda e, r: e["name"] == "Reynard" and e["appearance"].update(
-        third_eye=False, later_pass=flag(e)))
+        third_eye=False, later_pass={"ruling": RULING, "portrait_sha256": e["portrait"]["sha256"]}))
+    std("crew_fail_std_flag_ninth", lambda e, r: e["name"] == "Reynard" and e["appearance"].update(
+        later_pass={"ruling": RULING, "portrait_sha256": e["portrait"]["sha256"]}))
     std("crew_fail_std_required_approved", lambda e, r: e["name"] == "Shug" and e["appearance"].update(
         third_eye="required", ear_piercings="required"))
 

@@ -88,12 +88,12 @@
         "ear_piercings": false,
         "later_pass": {
           "ruling": "fixture: Duff, Dec 17 2026 later pass",
-          "portrait_sha256": "9d58fc515b16e9053db67e04833c4afbebc06ce88522474490b5a3bfd934e2f7"
+          "portrait_sha256": "201c7d4a97e1dba02cf654e8dab795321ee71bd2e2ba49a309ecb0e1230173f3"
         }
       },
       "portrait": {
         "path": "branding/crew/studio_crew_claude_portrait_v1.png",
-        "sha256": "9d58fc515b16e9053db67e04833c4afbebc06ce88522474490b5a3bfd934e2f7"
+        "sha256": "201c7d4a97e1dba02cf654e8dab795321ee71bd2e2ba49a309ecb0e1230173f3"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_claude_thumb_v1.png",
