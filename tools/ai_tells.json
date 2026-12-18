@@ -1,0 +1,190 @@
+{
+  "_doc": "The maintained AI-tell indicator list. Human-readable version: docs/AI_TELLS.md. Read by tools/ai_tell_census.py. Add a word or a phrase here, add a fixture line to tools/test_ai_tells.sh that proves it bites, and note it in docs/AI_TELLS.md.",
+  "not_shipped": [
+    ".git",
+    ".godot",
+    ".github",
+    ".claude",
+    ".githooks",
+    "docs",
+    "tools",
+    "tests",
+    "grok_art",
+    "marketing",
+    "page_kit",
+    "signing",
+    "tasks",
+    "spike3d",
+    "build",
+    "export",
+    "node_modules"
+  ],
+  "motifs": {
+    "light_props": [
+      "lantern",
+      "lanterns",
+      "lamp",
+      "lamps",
+      "lamppost",
+      "candle",
+      "candles",
+      "candelabra",
+      "torch",
+      "torches",
+      "brazier",
+      "sconce",
+      "chandelier"
+    ],
+    "carrion_birds": [
+      "raven",
+      "ravens",
+      "crow",
+      "crows"
+    ],
+    "bones": [
+      "skull",
+      "skulls",
+      "bones",
+      "ribcage"
+    ],
+    "cobwebs": [
+      "cobweb",
+      "cobwebs",
+      "spiderweb",
+      "spiderwebs"
+    ],
+    "moons": [
+      "moon",
+      "moons",
+      "moonlight"
+    ],
+    "glow_crystals": [
+      "crystal",
+      "crystals",
+      "rune",
+      "runes",
+      "orb",
+      "orbs"
+    ],
+    "glow_fungi": [
+      "mushroom",
+      "mushrooms",
+      "toadstool"
+    ],
+    "motes": [
+      "firefly",
+      "fireflies",
+      "ember",
+      "embers",
+      "mote",
+      "motes",
+      "wisp",
+      "wisps"
+    ],
+    "cogs": [
+      "cog",
+      "cogs",
+      "cogwheel",
+      "clockwork"
+    ],
+    "shackles": [
+      "shackle",
+      "shackles",
+      "manacle",
+      "manacles"
+    ]
+  },
+  "motif_flag_at": {
+    "per_unit": 6,
+    "per_level_placements": 4
+  },
+  "filler_text": [
+    "lorem ipsum",
+    "placeholder",
+    "sample text",
+    "insert text",
+    "todo",
+    "tbd",
+    "your text here",
+    "player 1",
+    "enemy 1",
+    "new game project",
+    "welcome to the game",
+    "press any key"
+  ],
+  "ai_prose": [
+    "tapestry",
+    "testament to",
+    "whispers of",
+    "echoes of",
+    "delve",
+    "embark on",
+    "a journey awaits",
+    "in the heart of",
+    "unleash",
+    "ancient evil",
+    "shadows dance",
+    "a sense of",
+    "realm of",
+    "beckons",
+    "palpable",
+    "ever-shifting",
+    "symphony of"
+  ],
+  "placeholder_names": [
+    "placeholder",
+    "temp",
+    "tmp",
+    "dummy",
+    "untitled",
+    "wip",
+    "todo",
+    "test",
+    "copy",
+    "new"
+  ],
+  "free_pack_markers": [
+    "kenney",
+    "quaternius",
+    "kaykit",
+    "mixamo",
+    "polypizza",
+    "poly_pizza",
+    "synty",
+    "opengameart",
+    "kenney_nl"
+  ],
+  "default_node_names": [
+    "Node",
+    "Node2D",
+    "Node3D",
+    "Control",
+    "Label",
+    "Button",
+    "Sprite2D",
+    "Sprite3D",
+    "MeshInstance3D",
+    "MeshInstance2D",
+    "ColorRect",
+    "TextureRect",
+    "Panel",
+    "CollisionShape3D",
+    "CollisionShape2D",
+    "Area3D",
+    "Area2D",
+    "Camera3D",
+    "Camera2D",
+    "DirectionalLight3D",
+    "OmniLight3D",
+    "WorldEnvironment"
+  ],
+  "default_node_flag_at": 5,
+  "godot_icon_colors": [
+    "#478cbf"
+  ],
+  "magenta_share_flag_at": 0.05,
+  "flat_image_min_px": 16,
+  "symmetry_flag_at": 0.92,
+  "repeat_rows_flag_at": 0.5,
+  "prop_grid_flag_at": 8
+}
