@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Rule lock (Duff, Nov 24, 2026): a PR that changes the rules needs Duff's `duff-ok` label.
+"""Rule lock (Duff, Nov 24, 2026): finds every PR change to the rules, so it can't slip in unseen.
 
 Usage: tools/rule_lock.py BASE HEAD   (git revisions; run inside the repo)
 Prints each locked change, one per line. Exit 1 if there are any, else 0.
-.github/workflows/rule_lock.yml runs it and sets the `rule-lock` commit status: failure until the
-PR carries the `duff-ok` label. Agents never add that label (guard.py blocks Claude from it).
+.github/workflows/rule_lock.yml runs it and sets the `rule-lock` commit status, which says RULE CHANGE
+when this exits 1. Duff retired the `duff-ok` label on Dec 17, 2026; rule changes now ride on
+cross-review + CI + Torque's merge call (until then the status failed until Duff added the label).
 Why: on Nov 21 an agent rewrote Foxboard's no-likeness rule on its own, inside an art PR, and
 wrote "Duff okayed it" into the PR. Rules are Duff's; a rule change has to be something he sees.
 

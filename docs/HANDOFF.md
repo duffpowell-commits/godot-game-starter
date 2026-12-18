@@ -50,7 +50,8 @@ and a newest-first log.
 - Docs-only pushes skip the test gate; any `.gd/.tscn/.tres/.cfg/.json/.txt` change needs a fresh
   `tools/test.sh` on that exact tree or the push guard blocks it.
 - Rule-locked files (AGENTS.md, standards/, .claude/, .githooks/, CLAUDE.md top + rules sections)
-  need Duff's `duff-ok` label. Agents never add it. Put rule changes in their own PR.
+  get a RULE CHANGE `rule-lock` status (the `duff-ok` label was retired Dec 17). Put rule changes in
+  their own PR; the fresh-eyes reviewer names each rule file; Torque makes the merge call.
 - Commit and push in separate commands. Never force push or push to main.
 - After an engine upgrade delete `.godot/imported/` (stale cache = T-pose).
 
