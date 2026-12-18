@@ -1,0 +1,70 @@
+name: ai-tell
+
+# AI-TELL gate, deterministic half (Duff's order Dec 18 2026: "audit ... for usual AI indicators and
+# make it a rule and hook it that we avoid anything flagged as AI"). tools/ai_tell_census.py counts
+# motif props, engine defaults, placeholders, free-pack markers, stock AI prose and copy-paste
+# layouts (list: docs/AI_TELLS.md), posts the census on the PR (one comment, updated each run) and
+# FAILS this check on any flag not in AI_TELL_BASELINE.txt. Baselined flags still print every run.
+# The subjective half (does it look generic?) is the reviewer charter item, not this workflow.
+# No path filters: art-only and text-only PRs are exactly where tells come in. ~1 min, no Godot.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Census bites (tells + clean + declared + baseline fixtures)
+        run: |
+          python3 -m pip install --quiet "pillow==11.0.0"
+          sh tools/test_ai_tells.sh
+      - name: Census this repo, post it, gate on new flags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set +e
+          python3 tools/ai_tell_census.py --head "$HEAD_SHA" --md census.md --json census.json --gate
+          rc=$?
+          set -e
+          head -c 60000 census.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$PR" ] && [ "${{ github.event.pull_request.head.repo.full_name }}" = "$GITHUB_REPOSITORY" ]; then
+            head -c 60000 census.md > comment.md
+            ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --paginate \
+                 --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ai-tell-census -->"))) | .id' | tail -1)
+            if [ -n "$ID" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@comment.md >/dev/null
+            else
+              gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@comment.md >/dev/null
+            fi
+          fi
+          [ $rc -eq 0 ] || echo "::error::AI-TELL: flags not in AI_TELL_BASELINE.txt (census in the job summary and on the PR)"
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-tell-census
+          path: |
+            census.md
+            census.json
