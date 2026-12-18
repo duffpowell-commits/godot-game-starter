@@ -84,6 +84,7 @@ func sfx(name: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
 		return
 	var p := _players[_next]
 	_next = (_next + 1) % VOICES
+	p.bus = "UI" if name == "click" else "SFX"
 	p.stream = s
 	p.pitch_scale = pitch
 	p.volume_db = volume_db

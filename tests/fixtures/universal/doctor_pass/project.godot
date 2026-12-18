@@ -4,3 +4,4 @@ config_version=5
 
 config/name="My Game"
 config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://game.svg"
