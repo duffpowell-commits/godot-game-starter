@@ -97,6 +97,17 @@ out=$(python3 "$here/ai_tell_census.py" --root "$g" --gate); rc=$?
 echo "$out" | grep -qF "AI-TELL BASELINED [magenta:assets/art/wall_temp.png]" || fail "baselined flag hidden"
 echo "$out" | tail -1 | grep -q "^AI-TELL CENSUS: CLEAN 0 new" || fail "baselined fixture: last line not CLEAN"
 
+# ---------- export presets decide the shipping set ----------
+x="$t/export"; mkdir -p "$x/assets/art/foxboard"
+printf '[application]\nconfig/name="Rush"\nconfig/icon="res://icon.svg"\nboot_splash/image="res://icon.svg"\n' > "$x/project.godot"
+printf '<svg><rect fill="#1d2433"/></svg>' > "$x/icon.svg"; printf '{}' > "$x/a.ttf"; printf 'var s := StyleBoxFlat.new()\n' > "$x/ui.gd"
+python3 -c "from PIL import Image; Image.new('RGB',(32,32),(255,0,255)).save('$x/assets/art/foxboard/raw-1.png')"
+printf '[preset.0]\nname="Android"\nexclude_filter="docs/*, assets/art/foxboard/raw-1.png"\n[preset.1]\nname="Web"\nexclude_filter="docs/*"\n' > "$x/export_presets.cfg"
+python3 "$here/ai_tell_census.py" --root "$x" | grep -qF "AI-TELL FLAG [magenta:assets/art/foxboard/raw-1.png]" || fail "excluded from one preset only, but it still ships in the other"
+printf '[preset.0]\nname="Android"\nexclude_filter="docs/*, assets/art/foxboard/raw-1.png"\n[preset.1]\nname="Web"\nexclude_filter="res://assets/art/foxboard/raw-*.png"\n' > "$x/export_presets.cfg"
+out=$(python3 "$here/ai_tell_census.py" --root "$x")
+echo "$out" | grep -q "magenta:assets/art/foxboard/raw-1.png" && fail "file excluded by every export preset still counted as shipped"
+
 # ---------- clean fixture ----------
 c="$t/clean"; mkdir -p "$c/scenes" "$c/scripts" "$c/assets/fonts" "$c/assets/art" "$c/branding"
 cat > "$c/project.godot" <<'EOF'
