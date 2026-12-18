@@ -42,4 +42,17 @@ check 'Checkpoint' null 1 'claimed checkpoint.*delivered candidate'
 check 'm8' null 1 'claimed M8.*delivered M7'
 commit m9_scope.gd "Extend scope"
 check 'M7' null 1 'claimed M7.*delivered M9'
+
+git checkout -qb respawn main
+commit game.gd "M2 boss fight"
+commit game.gd "Add checkpoint respawn"
+check 'M2 release candidate' null 0 'GATE C PASS'
+commit checkpoint.gd "Add respawn path"
+check 'M2 release candidate' null 0 'GATE C PASS'
+check 'Rest 2 m 30 s' null 0 '^$'
+check 'M1-7 candidate' null 1 'claimed M7.*delivered M2'
+check 'Gameplay updates' '"Milestones 1-7"' 1 'claimed M7.*delivered M2'
+commit m7_checkpoint.gd "Milestones 1-7"
+check 'M1-7 candidate' null 1 'claimed candidate.*delivered checkpoint'
+check 'Milestones 1-7' null 0 'GATE C PASS'
 echo "GATE C SELFTEST PASS"
