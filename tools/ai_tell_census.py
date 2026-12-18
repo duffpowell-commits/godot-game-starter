@@ -53,6 +53,7 @@ class Census:
         self.flags = []                               # (id, text)
         self.info = []
         self.declared, self.levels = self._declared()
+        self.excludes = self._export_excludes()
 
     # ---------- helpers ----------
     def rel(self, p):
@@ -60,7 +61,25 @@ class Census:
 
     def shipped(self, rel):
         top = rel.split("/")[0]
-        return top not in self.cfg["not_shipped"] and not rel.endswith(".import") and "/." not in "/" + rel
+        if top in self.cfg["not_shipped"] or rel.endswith(".import") or "/." in "/" + rel:
+            return False
+        # the export presets decide the real shipping set: excluded by EVERY preset = never ships
+        return not (self.excludes and all(any(fnmatch.fnmatchcase(rel, p) or fnmatch.fnmatchcase("res://" + rel, p)
+                                              for p in pats) for pats in self.excludes))
+
+    def _export_excludes(self):
+        path = os.path.join(self.root, "export_presets.cfg")
+        if not os.path.exists(path):
+            return []
+        out, cur = [], None
+        for line in open(path, encoding="utf-8", errors="replace"):
+            line = line.strip()
+            if re.match(r"^\[preset\.\d+\]$", line):
+                cur = []
+                out.append(cur)
+            elif cur is not None and line.startswith("exclude_filter="):
+                cur.extend(p.strip() for p in line.split("=", 1)[1].strip().strip('"').split(",") if p.strip())
+        return out
 
     def files(self):
         for d, dirs, fs in os.walk(self.root):

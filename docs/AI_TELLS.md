@@ -13,6 +13,8 @@ Two halves:
 A "unit" is each `.tscn`/`.tres`, each `.gd` (most of our games build scenes in code, so the script is
 the scene), each declared level file, plus `(asset files)` and `project.godot`. Only shipped paths
 count: `docs/ tools/ tests/ grok_art/ marketing/ page_kit/ ...` are skipped (`not_shipped` in the JSON).
+`export_presets.cfg` decides the rest: a file that EVERY preset's `exclude_filter` matches never ships,
+so it isn't counted (a file excluded from Android but not Web still ships, and still counts).
 
 ## The list
 
