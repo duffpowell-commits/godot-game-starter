@@ -379,5 +379,10 @@ func test_menu_toolkit() -> void:
 		root.add_child(node)
 		for i in 5:
 			await process_frame
+		# A full-screen post-effect overlay must never eat taps meant for the menu under it.
+		for layer in node.find_children("*", "CanvasLayer", true, false):
+			if layer.get_script() == load("res://addons/post_effect_stack/canvas_post_effect.gd"):
+				for rect in layer.find_children("*", "ColorRect", false, false):
+					check(rect.mouse_filter == Control.MOUSE_FILTER_IGNORE, "post effect overlay lets taps through: " + name)
 		node.queue_free()
 		await process_frame
