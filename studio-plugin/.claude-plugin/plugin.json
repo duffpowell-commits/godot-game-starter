@@ -1,0 +1,6 @@
+{
+  "name": "studio-hooks",
+  "version": "0.0.1",
+  "description": "H0 proof (Studio Hooks scope v1, section 7): one PreToolUse rule that blocks edits to docs/HOOKS_PROOF_DUMMY.md, and a Stop hook that writes a log line. Nothing else.",
+  "author": { "name": "3 Eyed Fox Studios" }
+}
