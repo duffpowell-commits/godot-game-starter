@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://iac278o3wp62"
+path="res://.godot/imported/grayscale.glsl-f47bf1b3fd801885da30dc65c0802386.res"
+
+[deps]
+
+source_file="res://addons/post_effect_stack_effects/grayscale/grayscale.glsl"
+dest_files=["res://.godot/imported/grayscale.glsl-f47bf1b3fd801885da30dc65c0802386.res"]
+
+[params]
+

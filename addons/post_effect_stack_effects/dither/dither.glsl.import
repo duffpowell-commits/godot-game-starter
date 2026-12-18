@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b0y00xdwuyrvy"
+path="res://.godot/imported/dither.glsl-c54a02d1157784d7ee6b54195087768b.res"
+
+[deps]
+
+source_file="res://addons/post_effect_stack_effects/dither/dither.glsl"
+dest_files=["res://.godot/imported/dither.glsl-c54a02d1157784d7ee6b54195087768b.res"]
+
+[params]
+

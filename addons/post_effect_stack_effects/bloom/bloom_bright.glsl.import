@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bw8x0h6mmq0l0"
+path="res://.godot/imported/bloom_bright.glsl-e92eaca6c8594dd1a26510fce3916eb4.res"
+
+[deps]
+
+source_file="res://addons/post_effect_stack_effects/bloom/bloom_bright.glsl"
+dest_files=["res://.godot/imported/bloom_bright.glsl-e92eaca6c8594dd1a26510fce3916eb4.res"]
+
+[params]
+
