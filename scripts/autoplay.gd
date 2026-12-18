@@ -124,6 +124,9 @@ func _run() -> void:
 	# Checkpoint: next level autosaves.
 	game.debug_skip_level()
 	await _frames(2)
+	var save: Node = get_node("/root/Save")
+	save.profile_path = "user://autoplay_profile.json"
+	var wrote_profile: bool = save.write_profile({"stars": 1}) and save.write_profile({"stars": 2})
 	var saved: Dictionary = get_node("/root/Save").read()
 	_check(int(saved.get("level", 0)) == 2, "AUTOSAVE PASS (level 2 saved)")
 
@@ -142,7 +145,18 @@ func _run() -> void:
 	# Settings from the pause menu: bigger text, colorblind, left-handed.
 	await _click("SETTINGS")
 	await _frames(10)
-	_shot("settings")
+	await _shot("settings")
+	var master := get_tree().root.find_child("master", true, false) as HSlider
+	var ui_bus := AudioServer.get_bus_index("UI")
+	if master != null:
+		await _click_node(master)
+		st.reset_for_tests()
+		st.load_settings()
+	_check(master != null and is_equal_approx(float(st.get_value("master")), 0.5)
+		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5))
+		and ui_bus >= 0 and AudioServer.get_bus_send(ui_bus) == &"SFX", "MASTER VOLUME PASS (saved, UI through SFX)")
+	if master != null:
+		master.value = 1.0
 	await _click("TEXT SIZE")
 	await _frames(5)
 	await _click("COLORBLIND")
@@ -185,6 +199,9 @@ func _run() -> void:
 	_shot("gameover")
 	_check(game.over and _find("TRY AGAIN") != null and not get_node("/root/Save").exists(),
 		"GAMEOVER PASS (game over screen, save cleared)")
+	var profile: Dictionary = save.read_profile()
+	_check(wrote_profile and int(profile.get("stars", 0)) == 2 and int(profile.get("_version", 0)) == save.PROFILE_VERSION,
+		"PROFILE PASS (updated progress survives game over)")
 	await _click("TITLE")
 	await _wait_scene("Title")
 	await _frames(5)

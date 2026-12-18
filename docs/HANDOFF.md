@@ -28,8 +28,9 @@ and a newest-first log.
 - Anything green merges itself (game repos), after the fresh-eyes gate (docs/FRESH_EYES.md).
 
 ## Waiting on Duff
-- Settings -> Template repository (tick it), and the keystone secret (docs/SIGNING.md). Until then
-  CI signs with a throwaway key and warns.
+- Settings -> Template repository (tick it). Duff's `KEYSTONE_PASS` secret unlocks the encrypted
+  keystone committed to the repository. If the secret is missing or wrong, the Android build fails
+  with no fallback key (docs/SIGNING.md).
 - First real audio upload from his phone through `assets/audio/inbox/` (docs/AUDIO.md) proves the intake.
 
 ## Next steps, in order
@@ -56,6 +57,7 @@ and a newest-first log.
 - After an engine upgrade delete `.godot/imported/` (stale cache = T-pose).
 
 ## Log (newest first)
+- 2026-12-17 Codex, starter cleanup from 9de28363. Repo doctor checks the game icon, Android identity, signing files and export presets. Save.read_profile() and Save.write_profile() keep unlocks separate from the run. Master volume persists and UI clicks follow SFX. Claude reviews the pinned PR head.
 - 2026-11-26 19:55 UTC Claude: wrote this file (handoff refresh across every project).
 
 - 2026-12-07 Codex, T-045. Test, web and Android build jobs use a read-only repository token. Main publication jobs consume the same run's artifacts and keep the existing dev release names and APK-before-manifest ordering. Run `python3 tools/test_build_permissions.py` from the root to check the permission and publication boundaries. Independent review pending.
