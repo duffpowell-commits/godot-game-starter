@@ -8,6 +8,12 @@ of `tools/rule_lock.py` on every PR and sets `rule-lock`: success "No rule chang
 "RULE CHANGE: ..." (the hit list goes in the job summary), or failure if the judge errors. No more
 label creation or removal. Rule changes ride on cross-review (FRESH_EYES.md: reviewer names each rule
 file) + CI + Torque's merge call. Starter first; the game repos still carry the old lock until copied.
+"Main's copy" means exactly that (Codex review of 9fd6e7a): the step fetches the main branch,
+resolves its head commit and loads `tools/rule_lock.py` from it. It never takes the judge from the PR
+base (a stacked PR's base is its parent branch, which can carry an unmerged judge) or from the
+checked-out tree, and if main's judge can't be loaded the status fails closed. The diff judged is
+still the PR's own (base...head). `tools/test_rule_lock.sh` runs the real step against a stacked
+base carrying a different judge.
 Left as is: guard.py rule 6 (blocks agents adding `duff-ok`) is now moot and harmless.
 
 ## 2026-11-25 — Godot 4.7.x only, enforced in CI
