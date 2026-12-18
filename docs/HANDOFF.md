@@ -28,10 +28,9 @@ and a newest-first log.
 - Anything green merges itself (game repos), after the fresh-eyes gate (docs/FRESH_EYES.md).
 
 ## Waiting on Duff
-- Settings -> Template repository (tick it). Duff supplies signing material through secure entry.
-  Never put Duff's keystore in a repository. If `KEYSTONE_PASS` is missing or incorrect, the Android
-  build fails. There is no fallback key. Builders generate their own keys only for bake-offs
-  (docs/SIGNING.md).
+- Settings -> Template repository (tick it). Duff's `KEYSTONE_PASS` secret unlocks the encrypted
+  keystone committed to the repository. If the secret is missing or wrong, the Android build fails
+  with no fallback key (docs/SIGNING.md).
 - First real audio upload from his phone through `assets/audio/inbox/` (docs/AUDIO.md) proves the intake.
 
 ## Next steps, in order

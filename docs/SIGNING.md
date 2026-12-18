@@ -23,9 +23,8 @@ A repo with no copy of the keystone fetches it from godot-game-starter at build 
 the fingerprint; commit a copy into the repo when convenient.
 
 ## What CI does (`signing/unlock.sh`, same file in every repo)
-Duff supplies signing material through secure entry. Never put Duff's keystore in a repository.
-If `KEYSTONE_PASS` is missing or incorrect, the Android build fails. There is no fallback key.
-Builders generate their own keys only for bake-offs.
+Duff's `KEYSTONE_PASS` secret unlocks the encrypted keystone committed to the repository.
+If the secret is missing or wrong, the Android build fails with no fallback key.
 
 ## Never
 - Never commit the unlocked keystore or the passphrase, or paste the passphrase in chat.
