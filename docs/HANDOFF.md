@@ -40,6 +40,8 @@ and a newest-first log.
 3. Ideas waiting in QUEUE.md (Nov 22): installed-APK smoke test, bug-report replay, save migration test.
 
 ## Build and test (cloud sandbox)
+- Gate C checks PR milestones against commit subjects and changed paths. Run
+  `sh tools/test_gate_c.sh` for fixtures. See `standards/12-testing.md` for comparison rules.
 - Godot 4.8-stable Linux zip from GitHub releases -> `/usr/local/bin/godot`; fresh clone:
   `godot --headless --path . --import`. Once per clone: `git config core.hooksPath .githooks`.
 - Before every push: `tools/test.sh` -> `TESTS PASS`, then `tools/autoplay.sh` -> `AUTOPLAY PASS`.
