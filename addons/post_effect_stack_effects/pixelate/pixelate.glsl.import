@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c4urhefmtdvkg"
+path="res://.godot/imported/pixelate.glsl-bf9f8aee69a1d3a4f1e663af5ea5e499.res"
+
+[deps]
+
+source_file="res://addons/post_effect_stack_effects/pixelate/pixelate.glsl"
+dest_files=["res://.godot/imported/pixelate.glsl-bf9f8aee69a1d3a4f1e663af5ea5e499.res"]
+
+[params]
+

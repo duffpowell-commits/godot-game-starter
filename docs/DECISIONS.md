@@ -1,5 +1,18 @@
 # Decisions log (catch-up file for Claude, Grok and any agent)
 
+## 2026-12-17 — Menu + UI toolkit in addons/ (opt-in)
+Torque's brief, at Duff's direction (Dec 17): adopt the free menu/UI stack from Torque's
+menu-design research so every game inherits it.
+
+**What changed**
+- `addons/`: Maaack's Menus Template 1.8.1 (menus-only addon), gohud 1.3.0 (incl. `medieval_dark`),
+  Juicee 2.0.1, Post Effect Stack 0.2.3 (+ its effects). Each keeps its LICENSE; `addons/SOURCES.md`
+  lists source, license, commit and local changes. Nothing is enabled or autoloaded by default.
+- Theme Assist and Kenney's UI Theme are NOT vendored: their only downloads (Godot Asset Store,
+  itch.io) are blocked by the cloud sandbox's network policy. Recorded in SOURCES.md, not dropped.
+- `test_menu_toolkit` + `tools/capture_toolkit.gd` + `docs/renders/toolkit/*.png` prove each one
+  imports and runs on 4.8 (docs/MENU_TOOLKIT.md).
+
 ## 2026-11-25 — Godot 4.7.x only, enforced in CI
 Duff, Nov 25: "Lets only build on 4.7." Audit the same day: every game repo (starter, Hunter, DuffQuest,
 Lethemoor, Rush, Chaos, Pocket Fight) is already on 4.7.2 in CI and `config/features`.

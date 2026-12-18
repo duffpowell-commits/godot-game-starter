@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dxegf3krk8s66"
+path="res://.godot/imported/grain.glsl-9a555e68491edbba835cf1d534851224.res"
+
+[deps]
+
+source_file="res://addons/post_effect_stack_effects/grain/grain.glsl"
+dest_files=["res://.godot/imported/grain.glsl-9a555e68491edbba835cf1d534851224.res"]
+
+[params]
+

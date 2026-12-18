@@ -124,6 +124,15 @@ def pagekit(a):
 
 
 # 2 -------------------------------------------------------------------------------------------
+def vendored_dirs(root):
+    """Folders listed as `addons/<name>/` in addons/SOURCES.md (vendored third-party code)."""
+    try:
+        text = open(os.path.join(root, "addons", "SOURCES.md"), encoding="utf-8").read()
+    except OSError:
+        return ()
+    return tuple(sorted(set(re.findall(r"`(addons/[A-Za-z0-9_.-]+/)`", text))))
+
+
 def logo(a):
     repo = a.repo or check_package.repo_name(a.root)
     path = os.path.join(a.root, LOGO)
@@ -147,11 +156,14 @@ def logo(a):
     out = []
     if have != want:
         out.append("%s differs from the canonical master (sha256 %s..., want %s...)" % (LOGO, have[:12], want[:12]))
+    vendored = vendored_dirs(a.root)
     for rel in walk(a.root):
         if rel == LOGO or not rel.lower().endswith(IMG):
             continue
         full = os.path.join(a.root, rel)
-        if "logo" in os.path.basename(rel).lower():
+        # Third-party addons (rows in addons/SOURCES.md) ship their own logos (Godot, Git, plugin
+        # icons): a "logo" filename there isn't a studio-logo fork. The byte check below still runs.
+        if "logo" in os.path.basename(rel).lower() and not rel.startswith(vendored):
             out.append("forked logo copy: %s (use %s)" % (rel, LOGO))
         elif os.path.getsize(full) == os.path.getsize(path) and sha(full) == have:
             out.append("forked logo copy: %s has the logo's bytes (use %s)" % (rel, LOGO))

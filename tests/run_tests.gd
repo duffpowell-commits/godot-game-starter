@@ -358,3 +358,31 @@ func test_audio_prefers_real_clips() -> void:
 	a.step("lava")
 	check(not a.missing.has("step_lava"), "an unknown footstep surface falls back to stone, not missing")
 	a.missing.clear()
+
+
+func test_menu_toolkit() -> void:
+	# Menu/UI toolkit (addons/, Dec 17 2026): every vendored folder keeps its upstream LICENSE and
+	# has a SOURCES.md row, and every demo scene loads, instantiates and runs a few frames on 4.8.
+	var Demos = load("res://scenes/toolkit_demos/demos.gd")
+	var sources := FileAccess.get_file_as_string("res://addons/SOURCES.md")
+	for folder in Demos.VENDORED:
+		var lic: String = "res://addons/%s/%s" % [folder, Demos.VENDORED[folder]]
+		check(FileAccess.file_exists(lic), "license kept: " + lic)
+		check(sources.contains("`addons/%s/`" % folder), "SOURCES.md row for addons/%s/" % folder)
+	for name in Demos.DEMOS:
+		var packed: PackedScene = load(Demos.DEMOS[name])
+		check(packed != null, "demo scene loads: " + name)
+		if packed == null:
+			continue
+		var node := packed.instantiate()
+		check(node != null, "demo scene instantiates: " + name)
+		root.add_child(node)
+		for i in 5:
+			await process_frame
+		# A full-screen post-effect overlay must never eat taps meant for the menu under it.
+		for layer in node.find_children("*", "CanvasLayer", true, false):
+			if layer.get_script() == load("res://addons/post_effect_stack/canvas_post_effect.gd"):
+				for rect in layer.find_children("*", "ColorRect", false, false):
+					check(rect.mouse_filter == Control.MOUSE_FILTER_IGNORE, "post effect overlay lets taps through: " + name)
+		node.queue_free()
+		await process_frame
