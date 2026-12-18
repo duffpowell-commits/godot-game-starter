@@ -55,6 +55,7 @@ and a newest-first log.
 - After an engine upgrade delete `.godot/imported/` (stale cache = T-pose).
 
 ## Log (newest first)
+- 2026-12-18 Claude: `tools/pull_assets.py` (+ self-test, `docs/ASSET_LIBRARY.md`) pulls pinned, hash-checked assets from the Foxboard library into `assets/lib/` with `ASSETS.lock`; budget and triangle tallies; `--verify` for game CI. Foxboard lane Day 0.
 - 2026-11-26 19:55 UTC Claude: wrote this file (handoff refresh across every project).
 
 - 2026-12-07 Codex, T-045. Test, web and Android build jobs use a read-only repository token. Main publication jobs consume the same run's artifacts and keep the existing dev release names and APK-before-manifest ordering. Run `python3 tools/test_build_permissions.py` from the root to check the permission and publication boundaries. Independent review pending.
