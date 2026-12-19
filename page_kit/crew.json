@@ -39,9 +39,9 @@
         "sha256": "0dd44da6bbe061fd9b08a602e927aad7904adc9be2d9bbfa3725b9eeca3f621b"
       },
       "appearance": {
-        "third_eye": "required",
-        "ear_piercings": "required",
-        "declared_by": "Duff's standard, Dec 17 2026: portrait lands Dec 19; Torque's intake verifies both, then set true"
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Torque's intake, Dec 19 2026: third eye (amber, forehead center) and stacked ear hoops on both ears verified on the plated master; thumb reads clean at 128"
       }
     },
     {
@@ -148,9 +148,9 @@
         "sha256": "82e91a01780a7c5ead8c1677b0dcfc22187fb3b6d97711be09f17d0e03924580"
       },
       "appearance": {
-        "third_eye": "required",
-        "ear_piercings": "required",
-        "declared_by": "Duff's standard, Dec 17 2026: portrait lands Dec 19; Torque's intake verifies both, then set true"
+        "third_eye": true,
+        "ear_piercings": true,
+        "declared_by": "Torque's intake, Dec 19 2026: third eye (amber, forehead center) and stacked ear hoops on both ears verified on the plated master; thumb reads clean at 128"
       }
     },
     {
