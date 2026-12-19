@@ -28,15 +28,15 @@
       "role": "Runs independent checks when a build needs a fresh pair of eyes.",
       "portrait": {
         "path": "branding/crew/studio_crew_reynard_portrait_v1.png",
-        "sha256": ""
+        "sha256": "f9da10a4991fe563229f648a1c3106eeb704a3977f8e513d2cbb003c3ba10805"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_reynard_thumb_v1.png",
-        "sha256": ""
+        "sha256": "c4b3197dc2c7394f51f98629942981d52ffe5475f8104aa649c063387f83efca"
       },
       "ref": {
         "path": "branding/crew/studio_crew_reynard_ref_v1.png",
-        "sha256": ""
+        "sha256": "0dd44da6bbe061fd9b08a602e927aad7904adc9be2d9bbfa3725b9eeca3f621b"
       },
       "appearance": {
         "third_eye": "required",
@@ -137,15 +137,15 @@
       "role": "Market scout. Checks numbers and runs sanity checks on the research side.",
       "portrait": {
         "path": "branding/crew/studio_crew_shug_portrait_v1.png",
-        "sha256": ""
+        "sha256": "11be86232f66d217c11975e096aa78bce2755fb05bc8d5aea93948b482d348e5"
       },
       "thumb": {
         "path": "branding/crew/studio_crew_shug_thumb_v1.png",
-        "sha256": ""
+        "sha256": "029eba565ab25be668e572114d1fdacf600370354472ad9741badf873ac364be"
       },
       "ref": {
         "path": "branding/crew/studio_crew_shug_ref_v1.png",
-        "sha256": ""
+        "sha256": "82e91a01780a7c5ead8c1677b0dcfc22187fb3b6d97711be09f17d0e03924580"
       },
       "appearance": {
         "third_eye": "required",
