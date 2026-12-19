@@ -71,18 +71,18 @@ def android_unique_names(cfg_text):
     return names
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     ap.add_argument("--repo", default=None)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     cfg = os.path.join(a.root, "export_presets.cfg")
     if not os.path.isfile(cfg):
         return fail("no export_presets.cfg in %s" % a.root)
     repo = a.repo or repo_name(a.root)
     declared_file = os.path.join(a.root, "GAME_PACKAGE")
     if os.path.isfile(declared_file):
-        declared, source = open(declared_file).read().strip().splitlines()[0].strip(), "GAME_PACKAGE"
+        declared, source = open(declared_file).read().strip().partition("\n")[0].strip(), "GAME_PACKAGE"
     else:
         if not repo:
             return fail("can't tell the repo name (pass --repo, or add GAME_PACKAGE)")

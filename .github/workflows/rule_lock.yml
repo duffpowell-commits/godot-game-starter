@@ -1,19 +1,20 @@
-# Rule lock (Duff, Nov 24, 2026): a PR that changes the rules (tools/rule_lock.py lists what counts)
-# gets a failing `rule-lock` status until Duff adds the `duff-ok` label (one tap in the GitHub app:
-# the PR -> Labels -> duff-ok). Agents never add that label. Failing = not green = no self-merge.
-# A new push to a PR that already has duff-ok and still changes rules drops the label, so Duff sees
-# every version he approves. The check runs main's copy of tools/rule_lock.py, so a PR can't judge
-# itself with an edited one. A missing rule-lock status counts as a block (docs/FRESH_EYES.md).
-# Limit: every agent works through Duff's GitHub account, so GitHub can't tell who added the label.
-# This stops an agent from changing a rule by accident or in passing; it can't stop one that
-# breaks the "never add duff-ok" rule on purpose.
+# Rule lock. Nov 24, 2026: a PR that changed the rules (tools/rule_lock.py lists what counts) got a
+# failing `rule-lock` status until Duff added a `duff-ok` label. Duff retired that label on Dec 17,
+# 2026. Rule changes now ride on cross-review + CI + Torque's merge call. This check still finds
+# every rule change and says so in the status, so the reviewer and the merger can't miss it, but it
+# no longer waits on a label. The judge is main's copy of tools/rule_lock.py: the step fetches the
+# main branch, resolves its head commit, and loads the judge from that commit. Never from the PR
+# base (a stacked PR's base is its parent branch, which can carry an unmerged judge) and never from
+# the checked-out tree (a PR can't judge itself). If main's judge can't be loaded, the check fails
+# closed. The diff the judge reads is still the PR's own: base...head. A judge that errors still
+# fails (counts as a rule change nobody could read). A missing rule-lock status counts as a block
+# (docs/FRESH_EYES.md). tools/test_rule_lock.sh runs this step's script in a sandbox repo.
 name: rule-lock
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   statuses: write
-  issues: write
   pull-requests: read
   contents: read
 jobs:
@@ -23,41 +24,39 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Rule changes need Duff's duff-ok label
+      - name: Find rule changes and say so on the status
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BASE: ${{ github.event.pull_request.base.sha }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          PR: ${{ github.event.pull_request.number }}
-          ACTION: ${{ github.event.action }}
         run: |
-          gh label create duff-ok --repo "$REPO" --color c2602f \
-            --description "Duff approved this rule change (Duff adds it, never an agent)" 2>/dev/null || true
-          # main's copy of the judge when it has one (a PR can't loosen its own check)
-          if git cat-file -e "$BASE:tools/rule_lock.py" 2>/dev/null; then
-            git show "$BASE:tools/rule_lock.py" > /tmp/rule_lock.py
-          else
-            cp tools/rule_lock.py /tmp/rule_lock.py
-          fi
+          fail_closed() {  # main's judge couldn't be loaded: error status, red job, no fallback
+            echo "::error::$1"
+            { echo "### rule-lock"; echo "FAILED CLOSED: $1"; } >> "$GITHUB_STEP_SUMMARY"
+            gh api "repos/$REPO/statuses/$SHA" -f state=failure -f context=rule-lock \
+              -f description="Main's judge unavailable: counts as a rule change" >/dev/null
+            exit 1
+          }
+          # The judge: tools/rule_lock.py at the main branch's head, resolved here. Not the PR base
+          # (stacked PRs), not the checked-out tree (a PR can't judge itself).
+          git fetch --no-tags --quiet origin "+refs/heads/main:refs/remotes/origin/main" \
+            || fail_closed "could not fetch main"
+          MAIN=$(git rev-parse --verify --quiet "refs/remotes/origin/main^{commit}") \
+            || fail_closed "could not resolve main's head"
+          JUDGE="${RUNNER_TEMP:-/tmp}/rule_lock_main.py"
+          git show "$MAIN:tools/rule_lock.py" > "$JUDGE" 2>/dev/null && [ -s "$JUDGE" ] \
+            || fail_closed "main ($MAIN) has no tools/rule_lock.py"
+          echo "judge: tools/rule_lock.py @ main $MAIN, sha256 $(sha256sum "$JUDGE" | cut -c1-12)"
           set +e
-          hits=$(python3 /tmp/rule_lock.py "$BASE" "$SHA"); rc=$?
+          hits=$(python3 -I "$JUDGE" "$BASE" "$SHA"); rc=$?
           set -e
           echo "$hits"
-          has_ok=no
-          echo ",$LABELS," | grep -qi ",duff-ok," && has_ok=yes
-          if [ "$rc" = 1 ] && [ "$has_ok" = yes ] && [ "$ACTION" = synchronize ]; then
-            gh api -X DELETE "repos/$REPO/issues/$PR/labels/duff-ok" >/dev/null || true
-            has_ok=no
-            echo "New push still changes rules: duff-ok removed, Duff re-approves this version."
-          fi
+          { echo "### rule-lock"; echo "judge: tools/rule_lock.py @ main $MAIN"; echo "$hits"; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" = 0 ]; then
             state=success; desc="No rule changes"
-          elif [ "$rc" = 1 ] && [ "$has_ok" = yes ]; then
-            state=success; desc="Rule change approved by Duff (duff-ok)"
           elif [ "$rc" = 1 ]; then
-            state=failure; desc="Changes rules: needs Duff's duff-ok label"
+            state=success; desc="RULE CHANGE: reviewer names each rule file; Torque merges (duff-ok retired)"
           else
             state=failure; desc="Rule check errored (exit $rc): counts as a rule change"
           fi
