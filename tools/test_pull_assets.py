@@ -77,4 +77,51 @@ with tempfile.TemporaryDirectory() as t:
     sh(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "tamper")
     assert run("--library", url, "--ref", "main", "--ids", "prop.food.pie", "--dest", dest + "2", "--allow-placeholder") == 1
     print("ok  refuses a file that does not match its manifest sha256")
+    # --- pin checks (fresh-eyes review of ae5eb7c) ---
+    pin_repo = make_library(os.path.join(t, "pinrepo"))
+    purl = "file://" + pin_repo
+    commit_a = subprocess.run(["git", "rev-parse", "HEAD"], cwd=pin_repo, capture_output=True, text=True).stdout.strip()
+    pdest = os.path.join(t, "pingame", "assets", "lib")
+    assert run("--library", purl, "--ref", commit_a, "--ids", "prop.food.apple", "--dest", pdest) == 0
+    man_p = os.path.join(pin_repo, "library", "manifest.json")
+    m = json.load(open(man_p))
+    m["assets"] = [r for r in m["assets"] if r["id"] != "prop.food.apple"]
+    json.dump(m, open(man_p, "w"))
+    sh(pin_repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "drop apple")
+    commit_b = subprocess.run(["git", "rev-parse", "HEAD"], cwd=pin_repo, capture_output=True, text=True).stdout.strip()
+
+    assert run("--verify", "--dest", pdest, "--ref", commit_a) == 0
+    assert run("--verify", "--dest", pdest, "--ref", commit_b) == 1
+    assert run("--verify", "--dest", pdest, "--ref", "main") == 1
+    print("ok  --verify fails when the lock's commit is not the expected pin (and needs a sha)")
+
+    def snapshot(d):
+        out = {}
+        for root, _, files in os.walk(d):
+            for f in files:
+                fp = os.path.join(root, f)
+                out[os.path.relpath(fp, d)] = open(fp, "rb").read()
+        return out
+    before = snapshot(pdest)
+    assert run("--library", purl, "--ref", commit_b, "--ids", "tex.food.colormap", "--dest", pdest) == 1
+    assert snapshot(pdest) == before, "destination must be unchanged after a refused pin change"
+    print("ok  refuses a pin change on an incremental pull and leaves the destination untouched")
+    assert run("--library", purl, "--ref", commit_b, "--ids", "tex.food.colormap", "--dest", pdest, "--repin") == 1
+    assert snapshot(pdest) == before, "destination must be unchanged when --repin revalidation fails"
+    print("ok  --repin refuses when a kept entry (apple) is gone from the new manifest, destination untouched")
+
+    ok_repo = make_library(os.path.join(t, "okrepo"))
+    ourl = "file://" + ok_repo
+    oa = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ok_repo, capture_output=True, text=True).stdout.strip()
+    odest = os.path.join(t, "okgame", "assets", "lib")
+    assert run("--library", ourl, "--ref", oa, "--ids", "prop.food.apple", "--dest", odest) == 0
+    open(os.path.join(ok_repo, "library", "NOTE"), "w").write("unrelated change")
+    sh(ok_repo, "git", "add", "-A")
+    sh(ok_repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "note")
+    ob = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ok_repo, capture_output=True, text=True).stdout.strip()
+    assert run("--library", ourl, "--ref", ob, "--ids", "prop.food.pie", "--dest", odest, "--allow-placeholder", "--repin") == 0
+    olock = json.load(open(os.path.join(odest, "ASSETS.lock")))
+    assert olock["commit"] == ob and "prop.food.apple" in olock["assets"], olock
+    assert run("--verify", "--dest", odest, "--ref", ob) == 0
+    print("ok  --repin moves the pin when every kept entry still matches the new manifest")
 print("PULL ASSETS PASS")

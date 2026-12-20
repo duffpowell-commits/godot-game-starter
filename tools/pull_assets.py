@@ -4,19 +4,23 @@
   python3 tools/pull_assets.py --library <git-url-or-local-path> --ref <branch|tag|sha> \
       --ids prop.food.apple,prop.furniture.chair [--want assets.want] [--dest assets/lib] \
       [--allow-placeholder] [--budget size_budget.json]
-  python3 tools/pull_assets.py --verify [--dest assets/lib]      # game CI: re-hash against ASSETS.lock
+  python3 tools/pull_assets.py --verify --ref <pinned-sha> [--dest assets/lib]   # game CI
+      (the expected sha comes from the game's workflow, not from the lock, so a wrong pin fails)
 
 - Resolves deps (shared textures) transitively and keeps the library's shelf paths under --dest, so a
   GLB's relative texture URI still resolves.
 - Refuses retired rows always, and placeholder rows unless --allow-placeholder (release builds pull
   approved rows only; plan section 6).
 - Verifies every file's sha256 against the library manifest, then writes ASSETS.lock.
+- An incremental pull at a different library commit than the lock is refused; --repin allows it only
+  when every entry already in the lock is still in the new manifest with the same sha256. Nothing is
+  written on any refusal.
 - Budget (optional size_budget.json: {"bytes_total": N, "tris_play_total": M}): refuses a pull whose
   ship_bytes (or bytes when ship_bytes is not measured yet, with a warning) or gameplay-LOD triangles
   would cross it, counting everything already in the lock.
 Stdlib only. Exit 0 = done, 1 = refused or failed.
 """
-import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 LOCK = "ASSETS.lock"
 
@@ -69,8 +73,19 @@ def resolve(rows, wanted):
     return out
 
 
-def verify(dest):
+def is_sha(ref):
+    return bool(re.fullmatch(r"[0-9a-f]{7,40}", ref or ""))
+
+
+def verify(dest, expected=""):
     lock = json.load(open(os.path.join(dest, LOCK)))
+    if expected:
+        if not is_sha(expected):
+            print("ASSETS VERIFY FAIL: --ref must be the pinned commit sha, not %r" % expected)
+            return 1
+        if not lock.get("commit", "").startswith(expected):
+            print("ASSETS VERIFY FAIL: lock is pinned to %s, expected %s" % (lock.get("commit"), expected))
+            return 1
     bad = []
     for i, a in lock["assets"].items():
         p = os.path.join(dest, a["path"])
@@ -92,9 +107,11 @@ def main(argv=None):
     ap.add_argument("--allow-placeholder", action="store_true")
     ap.add_argument("--budget")
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--repin", action="store_true",
+                    help="allow moving an existing lock to a new library commit; every kept entry is revalidated")
     a = ap.parse_args(argv)
     if a.verify:
-        return verify(a.dest)
+        return verify(a.dest, a.ref)
     wanted = [x.strip() for x in a.ids.split(",") if x.strip()]
     if a.want:
         wanted += [l.strip() for l in open(a.want) if l.strip() and not l.startswith("#")]
@@ -113,6 +130,22 @@ def main(argv=None):
 
         lockp = os.path.join(a.dest, LOCK)
         lock = json.load(open(lockp)) if os.path.exists(lockp) else {"assets": {}}
+        old_commit = lock.get("commit")
+        if lock["assets"] and old_commit and old_commit != commit:
+            kept = [k for k in lock["assets"] if k not in ids]
+            if not a.repin:
+                print("REFUSED: the lock is pinned to %s; this pull is %s. Re-run with --repin to move the pin "
+                      "(every kept entry is revalidated)." % (old_commit[:12], commit[:12]))
+                return 1
+            for k in kept:
+                r = rows.get(k)
+                if r is None:
+                    print("REFUSED: --repin: kept entry %s is not in the library at %s" % (k, commit[:12])); return 1
+                if r["sha256"] != lock["assets"][k]["sha256"]:
+                    print("REFUSED: --repin: kept entry %s changed at %s; pull it again explicitly" % (k, commit[:12])); return 1
+                if r["status"] == "retired":
+                    print("REFUSED: --repin: kept entry %s is %s at %s" % (k, r["status"], commit[:12])); return 1
+                lock["assets"][k]["status"] = r["status"]
         if a.budget:
             b = json.load(open(a.budget))
             merged = dict(lock["assets"])
