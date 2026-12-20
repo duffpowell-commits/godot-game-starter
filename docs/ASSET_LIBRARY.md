@@ -3,8 +3,11 @@
 The studio warehouse lives in Foxboard (`library/`, private). Games never reach back to it at build time:
 they pull pinned, hash-checked copies into `assets/lib/` and commit them with `assets/lib/ASSETS.lock`.
 
+**Current pin (Dec 20, 2026):** Foxboard `main` @ `9081cca15dba5ee14fc73d29cdea3e358eb0a62e` (PR #25 merge, `library/` live
+on main). Pull with `--ref` set to that sha, not a branch name, so the lock records the exact commit.
+
 ```
-python3 tools/pull_assets.py --library https://github.com/duffpowell-commits/foxboard --ref <tag|branch|sha> \
+python3 tools/pull_assets.py --library https://github.com/duffpowell-commits/foxboard --ref 9081cca15dba5ee14fc73d29cdea3e358eb0a62e \
     --ids prop.food.apple,prop.furniture.chair_cushion --dest assets/lib [--allow-placeholder] [--budget size_budget.json]
 python3 tools/pull_assets.py --verify --dest assets/lib     # game CI: files still match the lock
 ```

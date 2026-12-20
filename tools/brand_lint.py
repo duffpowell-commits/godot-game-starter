@@ -7,7 +7,8 @@ NOT publish anything.
   python3 tools/brand_lint.py logo       [--root DIR] [--repo NAME] [--canonical-file F | --canonical-url U]
   python3 tools/brand_lint.py disclosure [--root DIR] [--repo NAME]
   python3 tools/brand_lint.py naming     [--root DIR] [--repo NAME]
-  python3 tools/brand_lint.py all        (all four, every finding reported)
+  python3 tools/brand_lint.py crew       [--root DIR] [--repo NAME] [--crew-master-dir DIR] [--record]
+  python3 tools/brand_lint.py all        (all five, every finding reported)
 Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
 
 1 pagekit     page_kit/ must hold description.md (non-empty), tags.txt (exactly 10 distinct non-empty
@@ -22,6 +23,28 @@ Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
               non-empty "ai_disclosure" string that isn't a placeholder (TODO/TBD/DRAFT/PLACEHOLDER/
               FIXME/lorem). Presence only: the wording is Duff's to approve. page.json's "package", if
               given, must equal the declared package.
+5 crew        page_kit/crew.json lists every crew character (CREW below) once, each with a non-empty
+              one-line role and three files (Gemini's crew-kit contract, Dec 17 2026):
+                portrait  branding/crew/studio_crew_<name>_portrait_v<N>.(png|webp)  512x512, hash-checked
+                thumb     branding/crew/studio_crew_<name>_thumb_v<N>.(png|webp)     128x128, hash-checked
+                ref       branding/crew/studio_crew_<name>_ref_v<N>.(png|webp)       any size, recorded
+              each as {"path", "sha256"}. <name> = the character's name, lowercased, a-z0-9 only (this is
+              the studio-level form of <game>_<category>_<name>_v<N>). The masters live ONLY in the
+              starter, next to the logo master: in godot-game-starter every file must exist locally with
+              its recorded hash, and every image in branding/crew/ must be listed (no orphans). Other
+              repos check each file against the starter's main (or --crew-master-dir), and their
+              crew.json must equal the starter's manifest (the approval record). Local copies (Duff's
+              ruling, Dec 17 2026): a copy byte-identical to an approved master is legal anywhere; an
+              image in a crew location (branding/crew/**, or named studio_crew_*) that isn't fails as
+              divergent/unapproved; any other image within NEAR dHash bits of a master (or its mirror)
+              fails as a renamed-and-modified copy. Limit: a cropped copy (~5%+) can fall outside
+              NEAR. Appearance standard (Duff, Dec 17 2026): each entry's "appearance" declares
+              third_eye and ear_piercings (true / false / "required"); a portrait recorded as approved
+              fails unless both are true, except one of the eight pre-standard masters whose
+              later_pass flag, manifest hash and verified portrait bytes all equal its pin in
+              PRE_STANDARD_PINS, with a non-blank ruling (printed as FLAG). Any other flag fails. Pixels are Torque's intake gate, not this
+              lint. Backdrop, no text, bare paws and 64px legibility are visual calls for Torque's
+              intake, not this lint.
 4 naming      art assets (images, models, textures under assets/, audio excluded) must be named
               <game>_<category>_<name>_v<N>.<ext>, <game> = the last part of the declared package.
               Every violation is listed; only ones not in assets/NAMING_BASELINE.txt (grandfathered
@@ -217,7 +240,282 @@ def naming(a):
     return ["art asset not named %s_<category>_<name>_v<N>.<ext>: %s" % (game, v) for v in new]
 
 
-CHECKS = {"pagekit": pagekit, "logo": logo, "disclosure": disclosure, "naming": naming}
+CREW = ["Torque", "Reynard", "Blitzo", "Vig", "Claude", "Codex", "Shug", "Draper", "Duet", "Gemini"]
+CREW_DIR = "branding/crew"
+# Appearance standard (Duff's ruling, Dec 17 2026): every crew fox portrait carries a third-eye
+# marking centered on the forehead and stacked ear piercings. The lint can't judge pixels; it checks
+# the declared record in crew.json ("appearance"), which Torque's visual intake gate verifies.
+STANDARD = ("third_eye", "ear_piercings")
+# The masters approved before the standard, pinned HERE, in the lint's own rule data, by the SHA-256
+# of the portrait Duff approved (crew-portrait-sets-8.zip, Dec 17 2026; equal to the committed files
+# and to crew.json at a321023). Only these may carry a "later_pass" flag for a missing feature (Duff:
+# "flagged for a later pass, not reopened now"), and a flag counts only when the flag's hash, the
+# manifest's portrait hash and the verified bytes of the portrait all equal the pin below. The pins
+# don't come from the candidate manifest, so editing both manifest hashes together can't move the
+# exception onto new art (Codex review of a321023, finding 1). New art must meet the standard.
+# Changing a pin is a reviewed change to this file.
+PRE_STANDARD_PINS = {
+    "Torque": "50958392998a5ee0b36a250a159b0a99e6d17be8f59846bb610b49f76ee70e5f",
+    "Vig": "7727fd8557605a7dcad6d774e73be09fb32bfde2d196ef55baf5e4ab3ec8ed1d",
+    "Blitzo": "a9da879dda1fb8ba6ced7aa5a9c2c01a2634f42b0a400c574905a95712337fe6",
+    "Claude": "201c7d4a97e1dba02cf654e8dab795321ee71bd2e2ba49a309ecb0e1230173f3",
+    "Codex": "d632cc9c772b9a34590f5a08e260499b0dbdee59c930ed11449af2d977b2e280",
+    "Draper": "223b523377f9efb1e2c435f57e3d50a2bb0ba093d09260a54a4c08e9bd50490a",
+    "Duet": "4393af76f16bd0abe17c1055ec4d0500a05f707f8161d865d9e448e8fd68f954",
+    "Gemini": "205365c697902ed78bc0b41b9ff9a126886a6dda34c69aa2a93af5f61d960492",
+}
+CREW_URL = "https://raw.githubusercontent.com/duffpowell-commits/godot-game-starter/main/"
+
+
+# 5 -------------------------------------------------------------------------------------------
+KINDS = {"portrait": (512, 512), "thumb": (128, 128), "ref": None}  # Gemini's crew-kit contract
+
+
+FIXTURES = "tests/fixtures/brand"  # this lint's stand-in fixtures
+# Formats the crew scan judges (Codex review of a58af94, finding 1: BMP/TGA skipped every check).
+# Location/name rule: every art format. Fingerprint: every raster format Pillow can decode, minus
+# data formats and EPS/PS (decoding those shells out to Ghostscript).
+NOT_RASTER = {".pdf", ".ps", ".eps", ".mpeg", ".mpg", ".h5", ".hdf", ".grib", ".bufr", ".fit", ".fits",
+              ".emf", ".wmf"}
+
+
+def crew_formats():
+    """(art extensions for the location rule, raster extensions for the fingerprint)."""
+    from PIL import Image
+    raster = {e.lower() for e in Image.registered_extensions()} - NOT_RASTER
+    return raster | {e.lower() for e in IMG + ART} | NOT_RASTER, raster
+NEAR = 10  # dHash bits: resize/re-encode/brighten/tint of a real portrait = 0; different characters >= 14
+
+
+def dhash(im):
+    """64-bit difference hash of a PIL image (grayscale 9x8, left < right)."""
+    from PIL import Image
+    p = list(im.convert("L").resize((9, 8), Image.LANCZOS).tobytes())
+    return sum(1 << i for i in range(64) if p[(i // 8) * 9 + i % 8] < p[(i // 8) * 9 + i % 8 + 1])
+
+
+def dhashes(data_or_path):
+    """(dhash, dhash of the mirror image), or None if it can't be decoded."""
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(data_or_path) if isinstance(data_or_path, bytes) else data_or_path)
+        im.load()
+        return dhash(im), dhash(im.transpose(Image.FLIP_LEFT_RIGHT))
+    except Exception:
+        return None
+
+
+def crew_bytes(a, starter, path):
+    """(bytes or None, where) for a crew file: local in the starter, else master dir, else starter main."""
+    if starter or a.crew_master_dir:
+        full = os.path.join(a.root if starter else a.crew_master_dir, path)
+        return (open(full, "rb").read() if os.path.isfile(full) else None,
+                "in the starter" if starter else "in the master dir")
+    try:
+        return urllib.request.urlopen(CREW_URL + path, timeout=30).read(), "on the starter's main"
+    except OSError:
+        return None, "on the starter's main"
+
+
+def crew(a):
+    from PIL import Image
+    repo = a.repo or check_package.repo_name(a.root)
+    starter = repo.lower() == STARTER_REPO and not a.crew_master_dir
+    mpath = os.path.join(a.root, "page_kit", "crew.json")
+    try:
+        man = json.load(open(mpath))
+        entries = man["crew"]
+        assert isinstance(entries, list)
+    except (OSError, ValueError, KeyError, AssertionError) as e:
+        return ["page_kit/crew.json is missing or has no \"crew\" list (%s)" % e]
+    if a.record:  # starter only: write each local master's SHA-256 into crew.json once the art lands
+        if not starter:
+            return ["--record only runs where the masters live (godot-game-starter)"]
+        for e in entries:
+            for kind in KINDS:
+                slot = e.get(kind) or {}
+                full = os.path.join(a.root, str(slot.get("path", "")))
+                if slot.get("path") and os.path.isfile(full):
+                    slot["sha256"] = sha(full)
+                    print("  recorded %s %s" % (slot["path"], slot["sha256"][:12]))
+        open(mpath, "w").write(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
+    out, listed, masters, near = [], set(), {}, {}  # masters: (size, sha256) -> path; near: path -> dHash
+    verified_portrait = {}  # name -> SHA-256 of the portrait bytes actually read
+    names = [str(e.get("name", "")) for e in entries]
+    for n in CREW:
+        if names.count(n) == 0:
+            out.append("crew member %s has no entry in crew.json" % n)
+        elif names.count(n) > 1:
+            out.append("crew member %s is listed %d times" % (n, names.count(n)))
+    for n in sorted(set(names) - set(CREW)):
+        out.append("crew.json lists %r, who isn't on the crew roster (tools/brand_lint.py CREW)" % n)
+    if not starter:  # the starter's manifest is the approval record; a game can't approve its own fork
+        try:
+            if a.crew_master_dir:
+                approved = json.load(open(os.path.join(a.crew_master_dir, "page_kit", "crew.json")))["crew"]
+            else:
+                approved = json.loads(urllib.request.urlopen(CREW_URL + "page_kit/crew.json", timeout=30).read())["crew"]
+            appr = {(str(e.get("name")), k): (e.get(k) or {}) for e in approved for k in KINDS}
+            appr_look = {str(e.get("name")): e.get("appearance") for e in approved}
+        except (OSError, ValueError, KeyError, TypeError) as ex:
+            appr = None
+            out.append("can't read the starter's crew manifest, the approval record (%s)" % ex)
+        if appr is not None:
+            for e in entries:
+                for k in KINDS:
+                    mine, theirs = (e.get(k) or {}), appr.get((str(e.get("name")), k))
+                    if theirs is None:
+                        out.append("%s %s isn't in the starter's manifest (unapproved)" % (e.get("name"), k))
+                    elif (mine.get("path"), str(mine.get("sha256", "")).lower()) != (theirs.get("path"), str(theirs.get("sha256", "")).lower()):
+                        out.append("%s %s in crew.json differs from the starter's approved manifest (here %s %s..., approved %s %s...)"
+                                   % (e.get("name"), k, mine.get("path"), str(mine.get("sha256", ""))[:12],
+                                      theirs.get("path"), str(theirs.get("sha256", ""))[:12]))
+                if e.get("appearance") != appr_look.get(str(e.get("name"))):
+                    out.append("%s appearance in crew.json differs from the starter's approved manifest" % e.get("name"))
+    for e in entries:
+        n = str(e.get("name", ""))
+        slug = re.sub(r"[^a-z0-9]", "", n.lower())
+        if not str(e.get("role", "")).strip():
+            out.append("%s: role is empty" % n)
+        for kind, size in KINDS.items():
+            slot = e.get(kind) if isinstance(e.get(kind), dict) else {}
+            path, want = str(slot.get("path", "")), str(slot.get("sha256", "")).lower()
+            if not re.match(r"^%s/studio_crew_%s_%s_v\d+\.(png|webp)$" % (CREW_DIR, re.escape(slug), kind), path):
+                out.append("%s: %s path %r isn't %s/studio_crew_%s_%s_v<N>.png"
+                           % (n, kind, path, CREW_DIR, slug, kind))
+                continue
+            listed.add(path)
+            hashed = kind != "ref"  # portrait + thumb are hash-checked; ref is recorded (checked if given)
+            if hashed and not re.match(r"^[0-9a-f]{64}$", want):
+                out.append("%s: no master SHA-256 recorded for %s" % (n, path))
+            data, where = crew_bytes(a, starter, path)
+            if data is None:
+                out.append("%s: %s %s doesn't exist %s" % (n, kind, path, where))
+                continue
+            got_sha = hashlib.sha256(data).hexdigest()
+            if kind == "portrait":
+                verified_portrait[n] = got_sha
+            if re.match(r"^[0-9a-f]{64}$", want) and got_sha != want:
+                out.append("%s: %s doesn't match its master hash (%s..., manifest %s...)"
+                           % (n, path, got_sha[:12], want[:12]))
+            elif got_sha == want or (kind == "ref" and not want):
+                masters[(len(data), got_sha)] = path
+                hs = dhashes(data)
+                if hs:
+                    near[path] = hs[0]
+            if size:
+                got = Image.open(io.BytesIO(data)).size
+                if got != size:
+                    out.append("%s: %s is %dx%d, needs %dx%d" % (n, path, got[0], got[1], size[0], size[1]))
+    # Appearance standard: approved portraits must declare both features true (see STANDARD).
+    for e in entries:
+        n = str(e.get("name", ""))
+        look = e.get("appearance")
+        if not isinstance(look, dict):
+            out.append("%s: no appearance record (needs %s)" % (n, " + ".join(STANDARD)))
+            continue
+        portrait_sha = str((e.get("portrait") or {}).get("sha256", "")).lower()
+        approved = bool(re.match(r"^[0-9a-f]{64}$", portrait_sha))
+        # Any supplied flag is validated first, whether or not a field is false (Codex review of
+        # a321023, finding 2): eligibility, a real ruling, and the pinned historical digest.
+        flag_ok = False
+        if "later_pass" in look:
+            later, pin = look["later_pass"], PRE_STANDARD_PINS.get(n)
+            ruling = later.get("ruling") if isinstance(later, dict) else None
+            if pin is None:
+                out.append("%s: later_pass is only for the eight pre-standard masters (%s)"
+                           % (n, ", ".join(PRE_STANDARD_PINS)))
+            elif not isinstance(later, dict):
+                out.append("%s: later_pass must be an object with ruling + portrait_sha256" % n)
+            elif not isinstance(ruling, str) or not ruling.strip():
+                out.append("%s: later_pass has no ruling (got %r); a flag needs the ruling as text" % (n, ruling))
+            elif str(later.get("portrait_sha256", "")).lower() != pin:
+                out.append("%s: later_pass names portrait %s..., not the pinned pre-standard master %s...; "
+                           "new art must meet the standard" % (n, str(later.get("portrait_sha256", ""))[:12], pin[:12]))
+            elif portrait_sha != pin or verified_portrait.get(n) != pin:
+                out.append("%s: later_pass covers only the pinned pre-standard portrait %s..., but the portrait is "
+                           "now %s... (manifest) / %s... (bytes); new art must meet the standard"
+                           % (n, pin[:12], portrait_sha[:12], str(verified_portrait.get(n, "unread"))[:12]))
+            else:
+                flag_ok = True
+        for f in STANDARD:
+            v = look.get(f, None)
+            if f not in look:
+                out.append("%s: appearance.%s is missing (the standard applies to all ten)" % (n, f))
+            elif v is True:
+                continue
+            elif v == "required":
+                if approved:
+                    out.append("%s: portrait is recorded as approved but appearance.%s is only declared "
+                               "required; Torque's intake must verify it and set true" % (n, f))
+            elif v is False:
+                if flag_ok:
+                    print("  FLAG later pass: %s lacks %s (%s)" % (n, f, look["later_pass"]["ruling"].strip()))
+                elif approved:
+                    out.append("%s: portrait is recorded as approved while appearance.%s is false" % (n, f))
+                else:
+                    out.append("%s: appearance.%s is false; declare it required until the portrait lands" % (n, f))
+            else:
+                out.append("%s: appearance.%s must be true, false or \"required\" (got %r)" % (n, f, v))
+    # Local copies (Duff's ruling, Dec 17 2026: games may hold their own copy of the crew art).
+    # A copy is LEGAL when byte-identical to an approved, verified master. It FAILS when it is:
+    #   divergent/unapproved - an art file in a crew location (anywhere under branding/crew/, or
+    #                          named studio_crew_*) that isn't byte-identical to an approved master;
+    #                          in the starter that's an unlisted extra at any depth (Codex review of
+    #                          a58af94, finding 2: nested extras used to be skipped);
+    #   renamed-and-modified - any other decodable image whose dHash (or its mirror's) is within NEAR
+    #                          bits of a master's but whose bytes differ (re-encoded, resized, tinted).
+    # Every art format is judged; no format skips (finding 1). The content machinery from the Codex
+    # round (size, then SHA-256) does the identical match. In the starter, only the manifest's listed
+    # master paths are skipped (the per-entry checks above judge those); every other file is scanned.
+    art_exts, raster_exts = crew_formats()
+    sizes, legal = {sz for sz, _ in masters}, []
+    for d, dirs, fs in os.walk(a.root):
+        dirs[:] = [x for x in dirs if x not in (".git", ".godot", "node_modules")]
+        rel_d = os.path.relpath(d, a.root).replace(os.sep, "/")
+        in_crew_dir = rel_d == CREW_DIR or rel_d.startswith(CREW_DIR + "/")
+        for f in fs:
+            full = os.path.join(d, f)
+            rel = os.path.relpath(full, a.root).replace(os.sep, "/")
+            if starter and rel in listed:
+                continue
+            try:
+                sz = os.path.getsize(full)
+            except OSError:
+                continue
+            if sz in sizes:
+                digest = sha(full)
+                if (sz, digest) in masters:
+                    legal.append((rel, masters[(sz, digest)]))
+                    continue
+            ext = os.path.splitext(f)[1].lower()
+            crew_named = f.lower().startswith("studio_crew_")
+            if ext not in art_exts and not crew_named:
+                continue
+            # The lint's own stand-in fixtures (inherited by every game) are fake crew art by design:
+            # excused from the location/name rule only; the identical and dHash rules still scan them.
+            fixture = rel.startswith(FIXTURES + "/")
+            if (in_crew_dir or crew_named) and not fixture:
+                why = "isn't listed in crew.json and " if starter else ""
+                out.append("crew art %s %sisn't byte-identical to any approved master (divergent or unapproved)"
+                           % (rel, why))
+                continue
+            if near and ext in raster_exts and sz <= 40 * 1024 * 1024:
+                hs = dhashes(full)
+                if hs:
+                    best = min(((min(bin(hs[0] ^ h).count("1"), bin(hs[1] ^ h).count("1")), p)
+                                for p, h in near.items()), default=None)
+                    if best and best[0] <= NEAR:
+                        out.append("%s is a modified copy of crew master %s (dHash distance %d); use the master "
+                                   "byte-for-byte or nothing" % (rel, best[1], best[0]))
+    for rel, m in legal:
+        print("  legal local copy: %s == %s" % (rel, m))
+    print("  crew: %d listed, roster %d, masters %s, %d legal local copies"
+          % (len(entries), len(CREW), "local (starter)" if starter else (a.crew_master_dir or CREW_URL), len(legal)))
+    return out
+
+
+CHECKS = {"pagekit": pagekit, "logo": logo, "disclosure": disclosure, "naming": naming, "crew": crew}
 
 
 def main():
@@ -227,12 +525,17 @@ def main():
     ap.add_argument("--repo", default=None)
     ap.add_argument("--canonical-file", default=None)
     ap.add_argument("--canonical-url", default=None)
+    ap.add_argument("--crew-master-dir", default=None, help="crew: read masters here instead of the starter")
+    ap.add_argument("--record", action="store_true", help="crew (starter only): record master hashes")
     ap.add_argument("--write-baseline", action="store_true", help="naming: grandfather today's violations")
     a = ap.parse_args()
     rc = 0
     for name in (CHECKS if a.check == "all" else [a.check]):
         finds = CHECKS[name](a)
         if finds:
+            if len(finds) > 5:  # print every finding, so "listed above" is true for every check
+                for f in finds:
+                    print("  - " + f)
             more = " | ... and %d more (listed above)" % (len(finds) - 5) if len(finds) > 5 else ""
             print("BRAND %s FAIL: %s%s" % (name.upper(), " | ".join(finds[:5]), more))
             rc = 1

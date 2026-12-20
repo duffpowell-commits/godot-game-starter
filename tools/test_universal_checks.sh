@@ -36,6 +36,26 @@ case_ 1 "two files given named game.apk" "receipt: same-name files fail (mismatc
 case_ 1 "two files given named game.apk" "receipt: same-name files fail (matching one first)" python3 tools/receipt.py verify $F/receipt/receipt_dup_b.json $F/receipt/dup_b/game.apk $F/receipt/dup_a/game.apk
 case_ 1 "receipt lists artifact.apk more than once" "receipt: duplicate receipt entries fail" python3 tools/receipt.py verify $F/receipt/receipt_fail_dup_entries.json $F/receipt/artifact.apk
 case_ 1 "duplicate file name(s) game.apk" "receipt: make refuses same-name files" python3 tools/receipt.py make $F/receipt/dup_a/game.apk $F/receipt/dup_b/game.apk
+# Mutate the passing fixture one setup step at a time.
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+cp -R "$F/doctor_pass" "$tmp/game"
+cp -R "$F/sig_pass" "$tmp/signing"
+setup="python3 tools/repo_doctor.py --repo mygame --root $tmp/game --signing-dir $tmp/signing"
+# Distinctive paths from Godot 4.8 editor/icons/DefaultProjectIcon.svg, under a custom name.
+echo '<svg xmlns="http://www.w3.org/2000/svg"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14"/></svg>' > "$tmp/game/game.svg"
+case_ 1 "icon: stock Godot" "doctor: renamed stock icon fails" $setup
+echo '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" rx="24" fill="#1d2433"/><circle cx="64" cy="64" r="34" fill="#e8a33d"/><circle cx="64" cy="64" r="16" fill="#1d2433"/></svg>' > "$tmp/game/game.svg"
+case_ 1 "icon: starter" "doctor: inherited starter icon fails" $setup
+mv "$tmp/game/game.svg" "$tmp/unused.svg"
+case_ 1 "icon: missing" "doctor: missing icon fails" $setup
+cp "$F/doctor_pass/game.svg" "$tmp/game/"
+sed -i 's/studio3idfox.mygame/studio3idfox.other/' "$tmp/game/export_presets.cfg"
+case_ 1 "package: Android preset" "doctor: mismatched package fails" $setup
+cp "$F/doctor_pass/export_presets.cfg" "$tmp/game/"
+: > "$tmp/signing/keystone.keystore.enc"
+case_ 1 "signing: keystone.keystore.enc is empty" "doctor: empty keystore fails" $setup
+
 # 5. Repo doctor (Discussion #1): one passing repo, one failing repo per finding kind
 D="python3 tools/repo_doctor.py --repo mygame"
 case_ 0 "REPO DOCTOR PASS" "doctor: clean game repo passes" $D --root $F/doctor_pass --signing-dir $F/sig_pass

@@ -28,8 +28,9 @@ and a newest-first log.
 - Anything green merges itself (game repos), after the fresh-eyes gate (docs/FRESH_EYES.md).
 
 ## Waiting on Duff
-- Settings -> Template repository (tick it), and the keystone secret (docs/SIGNING.md). Until then
-  CI signs with a throwaway key and warns.
+- Settings -> Template repository (tick it). Duff's `KEYSTONE_PASS` secret unlocks the encrypted
+  keystone committed to the repository. If the secret is missing or wrong, the Android build fails
+  with no fallback key (docs/SIGNING.md).
 - First real audio upload from his phone through `assets/audio/inbox/` (docs/AUDIO.md) proves the intake.
 
 ## Next steps, in order
@@ -39,6 +40,8 @@ and a newest-first log.
 3. Ideas waiting in QUEUE.md (Nov 22): installed-APK smoke test, bug-report replay, save migration test.
 
 ## Build and test (cloud sandbox)
+- Gate C checks PR milestones against commit subjects and changed paths. Run
+  `sh tools/test_gate_c.sh` for fixtures. See `standards/12-testing.md` for comparison rules.
 - Godot 4.8-stable Linux zip from GitHub releases -> `/usr/local/bin/godot`; fresh clone:
   `godot --headless --path . --import`. Once per clone: `git config core.hooksPath .githooks`.
 - Before every push: `tools/test.sh` -> `TESTS PASS`, then `tools/autoplay.sh` -> `AUTOPLAY PASS`.
@@ -50,12 +53,15 @@ and a newest-first log.
 - Docs-only pushes skip the test gate; any `.gd/.tscn/.tres/.cfg/.json/.txt` change needs a fresh
   `tools/test.sh` on that exact tree or the push guard blocks it.
 - Rule-locked files (AGENTS.md, standards/, .claude/, .githooks/, CLAUDE.md top + rules sections)
-  need Duff's `duff-ok` label. Agents never add it. Put rule changes in their own PR.
+  get a RULE CHANGE `rule-lock` status (the `duff-ok` label was retired Dec 17). Put rule changes in
+  their own PR; the fresh-eyes reviewer names each rule file; Torque makes the merge call.
 - Commit and push in separate commands. Never force push or push to main.
 - After an engine upgrade delete `.godot/imported/` (stale cache = T-pose).
 
 ## Log (newest first)
+- 2026-12-20 Claude: re-pinned the pull source to Foxboard main @ 9081cca (PR #25 merge; `library/` on main) and merged starter main into the branch.
 - 2026-12-18 Claude: `tools/pull_assets.py` (+ self-test, `docs/ASSET_LIBRARY.md`) pulls pinned, hash-checked assets from the Foxboard library into `assets/lib/` with `ASSETS.lock`; budget and triangle tallies; `--verify` for game CI. Foxboard lane Day 0.
+- 2026-12-17 Codex, starter cleanup from 9de28363. Repo doctor checks the game icon, Android identity, signing files and export presets. Save.read_profile() and Save.write_profile() keep unlocks separate from the run. Master volume persists and UI clicks follow SFX. Claude reviews the pinned PR head.
 - 2026-11-26 19:55 UTC Claude: wrote this file (handoff refresh across every project).
 
 - 2026-12-07 Codex, T-045. Test, web and Android build jobs use a read-only repository token. Main publication jobs consume the same run's artifacts and keep the existing dev release names and APK-before-manifest ordering. Run `python3 tools/test_build_permissions.py` from the root to check the permission and publication boundaries. Independent review pending.

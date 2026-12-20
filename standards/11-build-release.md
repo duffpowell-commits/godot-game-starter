@@ -6,10 +6,10 @@
   `signing/keystone.sha256` (fingerprint), unlocked in CI by the repo secret **`KEYSTONE_PASS`**
   via `signing/unlock.sh`. Games made from the template already carry it.
 - Each game repo needs the `KEYSTONE_PASS` secret (Duff adds it: Settings -> Secrets and variables
-  -> Actions). Without it CI signs with a throwaway key and warns; that APK can't update an
-  installed copy.
-- Package name `com.duffpowell.<repo>`, APK `<repo>.apk`, version code = CI run number. All derived
-  from the repo name; no edits needed.
+  -> Actions). CI stops the Android build if the keystone cannot be unlocked.
+- New games use `com.studio3idfox.<game>`. Set the Android preset's `package/unique_name` to match
+  the repo slug or the permanent package in `GAME_PACKAGE` (docs/NEW_GAME.md).
+  APK `<repo>.apk`, version code = CI run number.
 - **Lethemoor is the exception**: it keeps its own key. Never sign another game with it.
 - Never make a new key, never commit an unlocked keystore or the passphrase, never print it.
 
