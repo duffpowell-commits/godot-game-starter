@@ -4,13 +4,20 @@
   python3 tools/pull_assets.py --library <git-url-or-local-path> --ref <branch|tag|sha> \
       --ids prop.food.apple,prop.furniture.chair [--want assets.want] [--dest assets/lib] \
       [--allow-placeholder] [--budget size_budget.json]
-  python3 tools/pull_assets.py --verify [--dest assets/lib]      # game CI: re-hash against ASSETS.lock
+  python3 tools/pull_assets.py --verify [--dest assets/lib] [--pin assets/library.pin] [--ref <full sha>]
+      # game CI: re-hash against ASSETS.lock and check the lock was pulled at the expected commit
 
 - Resolves deps (shared textures) transitively and keeps the library's shelf paths under --dest, so a
   GLB's relative texture URI still resolves.
 - Refuses retired rows always, and placeholder rows unless --allow-placeholder (release builds pull
   approved rows only; plan section 6).
 - Verifies every file's sha256 against the library manifest, then writes ASSETS.lock.
+- Expected pin: --pin names a file holding the full commit sha the game means to use (kept outside the
+  lock, so a valid but unintended --ref can't quietly replace it). A pull whose ref resolves to another
+  commit is refused; --verify fails when the lock's commit isn't the pin (or the full sha given as --ref).
+- Moving the lock to a new commit: every entry kept from the old lock (not re-pulled now) must still be in
+  the new manifest, with the same path and sha256, not retired (nor placeholder without
+  --allow-placeholder), and unchanged on disk. Otherwise the pull is refused and nothing is written.
 - Budget (optional size_budget.json: {"bytes_total": N, "tris_play_total": M}): refuses a pull whose
   ship_bytes (or bytes when ship_bytes is not measured yet, with a warning) or gameplay-LOD triangles
   would cross it, counting everything already in the lock.
@@ -69,17 +76,44 @@ def resolve(rows, wanted):
     return out
 
 
-def verify(dest):
+def is_sha(x):
+    return len(x) == 40 and all(c in "0123456789abcdef" for c in x)
+
+
+def read_pin(path):
+    pin = open(path).read().strip()
+    if not is_sha(pin):
+        raise SystemExit("REFUSED: %s must hold one full 40-character commit sha, got %r" % (path, pin[:60]))
+    return pin
+
+
+def verify(dest, ref="", pin_file=None):
     lock = json.load(open(os.path.join(dest, LOCK)))
-    bad = []
+    bad, pin_bad = [], []
+    expected = []
+    if ref:
+        if not is_sha(ref):
+            print("FAIL --ref %r: verify needs the full 40-character commit sha, not a branch or tag" % ref)
+            pin_bad.append("--ref")
+        else:
+            expected.append(("--ref", ref))
+    if pin_file:
+        expected.append((pin_file, read_pin(pin_file)))
+    for where, want in expected:
+        if lock.get("commit") != want:
+            print("FAIL lock was pulled at %s but %s expects %s" % (lock.get("commit"), where, want))
+            pin_bad.append(where)
     for i, a in lock["assets"].items():
         p = os.path.join(dest, a["path"])
         if not os.path.exists(p) or sha(p) != a["sha256"]:
             bad.append(i)
     for b in bad:
         print("FAIL", b, "missing or changed since the pull")
-    print("ASSETS VERIFY %s: %d assets, %d bad" % ("PASS" if not bad else "FAIL", len(lock["assets"]), len(bad)))
-    return 0 if not bad else 1
+    ok = not bad and not pin_bad
+    print("ASSETS VERIFY %s: %d assets, %d bad, commit %s%s" % (
+        "PASS" if ok else "FAIL", len(lock["assets"]), len(bad), lock.get("commit"),
+        "" if not pin_bad else " (does not match the expected pin)"))
+    return 0 if ok else 1
 
 
 def main(argv=None):
@@ -92,9 +126,11 @@ def main(argv=None):
     ap.add_argument("--allow-placeholder", action="store_true")
     ap.add_argument("--budget")
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--pin", help="file holding the full commit sha this game expects (independent of the lock)")
     a = ap.parse_args(argv)
     if a.verify:
-        return verify(a.dest)
+        return verify(a.dest, a.ref, a.pin)
+    pin = read_pin(a.pin) if a.pin else None
     wanted = [x.strip() for x in a.ids.split(",") if x.strip()]
     if a.want:
         wanted += [l.strip() for l in open(a.want) if l.strip() and not l.startswith("#")]
@@ -103,6 +139,9 @@ def main(argv=None):
 
     with tempfile.TemporaryDirectory() as tmp:
         lib, commit = open_library(a.library, a.ref, tmp)
+        if pin and commit != pin:
+            print("REFUSED: --ref %s resolves to %s, not the pinned %s (%s)" % (a.ref, commit, pin, a.pin))
+            return 1
         rows = {r["id"]: r for r in json.load(open(os.path.join(lib, "manifest.json")))["assets"]}
         ids = resolve(rows, wanted)
         for i in ids:
@@ -113,6 +152,33 @@ def main(argv=None):
 
         lockp = os.path.join(a.dest, LOCK)
         lock = json.load(open(lockp)) if os.path.exists(lockp) else {"assets": {}}
+        if lock["assets"] and lock.get("commit") != commit:
+            stale = []
+            for i, held in sorted(lock["assets"].items()):
+                if i in ids:
+                    continue  # re-pulled now, checked like any pulled row
+                r = rows.get(i)
+                if r is None:
+                    stale.append("%s is not in the manifest at %s" % (i, commit[:12])); continue
+                st = r["status"]
+                if st == "retired" or (st == "placeholder" and not a.allow_placeholder):
+                    stale.append("%s is %s at %s" % (i, st, commit[:12])); continue
+                if r["sha256"] != held["sha256"] or os.path.relpath(r["export"], "exports").replace(os.sep, "/") != held["path"]:
+                    stale.append("%s changed at %s (path or sha256)" % (i, commit[:12])); continue
+                p = os.path.join(a.dest, held["path"])
+                if not os.path.exists(p) or sha(p) != held["sha256"]:
+                    stale.append("%s is missing or changed on disk" % i)
+            if stale:
+                for x in stale:
+                    print("STALE", x)
+                print("REFUSED: moving the lock from %s to %s: %d kept entr%s not valid at the new commit; "
+                      "re-pull them in this pull (--ids) or remove them first. Nothing was written." % (
+                          (lock.get("commit") or "none")[:12], commit[:12], len(stale), "y is" if len(stale) == 1 else "ies are"))
+                return 1
+            for i in lock["assets"]:
+                if i not in ids:
+                    r = rows[i]
+                    lock["assets"][i].update({"status": r["status"], "license": r["license"], "source": r["source"]})
         if a.budget:
             b = json.load(open(a.budget))
             merged = dict(lock["assets"])

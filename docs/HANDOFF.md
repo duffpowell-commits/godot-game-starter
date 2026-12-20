@@ -59,6 +59,7 @@ and a newest-first log.
 - After an engine upgrade delete `.godot/imported/` (stale cache = T-pose).
 
 ## Log (newest first)
+- 2026-12-20 Claude: PR #43 round 1 (Codex fresh-eyes FAIL at ae5eb7c): `--pin` expected-sha file checked on pull and `--verify`, `--verify --ref` must equal the lock commit, and moving the lock to a new commit revalidates every kept entry or refuses with nothing written. Regression tests added. R2 evidence: `docs/evidence/pull_assets_R2.md`.
 - 2026-12-20 Claude: re-pinned the pull source to Foxboard main @ 9081cca (PR #25 merge; `library/` on main) and merged starter main into the branch.
 - 2026-12-18 Claude: `tools/pull_assets.py` (+ self-test, `docs/ASSET_LIBRARY.md`) pulls pinned, hash-checked assets from the Foxboard library into `assets/lib/` with `ASSETS.lock`; budget and triangle tallies; `--verify` for game CI. Foxboard lane Day 0.
 - 2026-12-17 Codex, starter cleanup from 9de28363. Repo doctor checks the game icon, Android identity, signing files and export presets. Save.read_profile() and Save.write_profile() keep unlocks separate from the run. Master volume persists and UI clicks follow SFX. Claude reviews the pinned PR head.
