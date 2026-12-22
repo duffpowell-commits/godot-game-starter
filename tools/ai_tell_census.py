@@ -25,7 +25,8 @@ words in those files (exact paths; an art or model file is named by its own path
 the class still counts toward a flag, so one approved lantern can't excuse a room full of lamps.
 Declared hits are still counted and printed on every run, tagged DECLARED. A declaration with no
 words, no units, a malformed entry, or a source that isn't a file in the repo is ignored and flagged.
-A level glob adds the grid checks to a file; it never replaces the file's own checks.
+A level glob adds the grid checks to a file; it never replaces the file's own checks. Globs that overlap
+add their legends together; one glyph given two motifs is flagged and counts as both.
 
 Flags whose id is in AI_TELL_BASELINE.txt (one id per line) are printed as BASELINED, never hidden.
 Output ends with: "AI-TELL CENSUS: CLEAN ..." or "AI-TELL CENSUS: FLAGGED <n> new ...".
@@ -96,7 +97,7 @@ class Census:
                     yield rel
 
     def flag(self, fid, text):
-        self.flags.append((fid, text))
+        self.flags.append((fid.replace("\n", "\\n"), text.replace("\n", "\\n")))   # one flag, one line
 
     def hits(self, unit, s, how, where=None):
         """Count every motif word in s. `where` is the file a declaration must name (default: the unit)."""
@@ -119,7 +120,19 @@ class Census:
         path = os.path.join(self.root, "ai_tells.declared.json")
         if not os.path.exists(path):
             return {}, []
-        d = json.load(open(path))
+        dup = []
+
+        def pairs(kv):
+            seen = Counter(k for k, _ in kv)
+            dup.extend(k for k in seen if seen[k] > 1)
+            return dict(kv)
+        try:
+            d = json.load(open(path, encoding="utf-8"), object_pairs_hook=pairs)
+        except (OSError, ValueError, RecursionError) as e:
+            self.flag("declared-malformed:json", "D  ai_tells.declared.json can't be read as JSON (%s): ignored" % e)
+            return {}, []
+        for k in sorted(set(dup)):
+            self.flag("declared-malformed:duplicate:%s" % k, "D  ai_tells.declared.json: key %r appears twice in one object; only the last counts" % k)
         if not isinstance(d, dict):
             d = {"motifs": d}   # not the documented shape: falls through to the malformed flag below
         motifs, specs = d.get("motifs", {}), d.get("levels", [])
@@ -144,18 +157,29 @@ class Census:
                           "D  motif '%s' declared without an existing source doc in this repo (%r): declaration ignored" % (m, src))
         for i, spec in enumerate(specs):
             if isinstance(spec, dict) and spec.get("glob") and isinstance(spec["glob"], str) and isinstance(spec.get("legend", {}), dict):
-                levels.append(spec)
+                legend = {}
+                for ch, m in spec.get("legend", {}).items():
+                    if len(ch) == 1 and isinstance(m, str) and m in self.cfg["motifs"]:
+                        legend[ch] = m
+                    else:
+                        self.flag("declared-malformed:levels:%d:%s" % (i, ch),
+                                  "D  ai_tells.declared.json: level entry %d legend %r -> %r needs one character and a motif name from tools/ai_tells.json: ignored" % (i, ch, m))
+                levels.append({"glob": spec["glob"], "legend": legend})
             else:
                 self.flag("declared-malformed:levels:%d" % i,
                           "D  ai_tells.declared.json: level entry %d needs a glob string and a legend object: ignored" % i)
         return ok, levels
 
     def is_repo_file(self, src):
-        """A regular file inside the repo. A folder, an outside path or a link out of the repo is no design doc."""
-        if not isinstance(src, str) or not src:
+        """A regular file inside the repo, by its path from the root. A folder, an absolute or outside path, or a
+        link out of the repo is no design doc."""
+        if not isinstance(src, str) or not src or os.path.isabs(src):
             return False
         root = os.path.realpath(self.root)
-        p = os.path.realpath(os.path.join(root, src))
+        try:
+            p = os.path.realpath(os.path.join(root, src))
+        except ValueError:   # NUL or a character no file name can hold
+            return False
         return p.startswith(root + os.sep) and os.path.isfile(p)
 
     # ---------- units ----------
@@ -218,12 +242,16 @@ class Census:
             self.flag("capsule:%s" % rel, "D  %s: CapsuleMesh stand-in in a scene" % rel)
 
     def level(self, rel, text, legend):
+        """legend: glyph -> set of motifs, merged from every level glob that matches the file."""
         u = self.units[rel]
         grid = [l.rstrip("\n") for l in text.splitlines() if l.strip()]
         for row in grid:
             for ch in row:
-                if ch in legend:
-                    u["M:%s:placed" % legend[ch]] += 1
+                for m in legend.get(ch, ()):
+                    u["M:%s:placed" % m] += 1
+        for ch, ms in sorted(legend.items()):
+            if len(ms) > 1:
+                self.flag("level-conflict:%s:%s" % (rel, ch), "D  %s: level globs map %r to different motifs (%s): counted as each" % (rel, ch, ", ".join(sorted(ms))))
         if len(grid) >= 4:
             w = max(len(r) for r in grid)
             g = [r.ljust(w) for r in grid]
@@ -342,7 +370,9 @@ class Census:
         level_files = {}
         for spec in self.levels:
             for p in sorted(glob.glob(os.path.join(self.root, spec["glob"]))):
-                level_files[self.rel(p)] = spec.get("legend", {})
+                merged = level_files.setdefault(self.rel(p), defaultdict(set))   # overlapping globs add up
+                for ch, m in spec["legend"].items():
+                    merged[ch].add(m)
         for rel in files:
             low = rel.lower()
             if rel in level_files and not low.endswith(IMG + MODEL):
@@ -417,7 +447,8 @@ def report(c, base, head=""):
         lines.append("AI-TELL CENSUS: FLAGGED %d new, %d baselined, declared: %s" % (len(new), len(old), ",".join(sorted(c.declared)) or "none"))
     else:
         lines.append("AI-TELL CENSUS: CLEAN 0 new, %d baselined, declared: %s" % (len(old), ",".join(sorted(c.declared)) or "none"))
-    return "\n".join(lines), new
+    # a lone surrogate from a declaration can't be printed or written: show it escaped
+    return "\n".join(lines).encode("utf-8", "backslashreplace").decode("utf-8"), new
 
 
 def main(argv=None):

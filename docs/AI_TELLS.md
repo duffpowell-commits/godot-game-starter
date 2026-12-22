@@ -60,10 +60,12 @@ of lanterns, or candles in the same file as the approved lantern, still flags. L
 carry no word, so a declaration never covers them: a level that means to hold 4 or more goes through the
 baseline, where Duff sees it.
 
-A declaration without `words` and `units`, or whose `source` isn't a file in this repo (a folder or an
-outside path doesn't count), is ignored and flagged (`declared-no-scope`, `declared-no-source`). So is any
+A declaration without `words` and `units`, or whose `source` isn't a file in this repo (a folder, an
+absolute path or an outside path doesn't count), is ignored and flagged (`declared-no-scope`, `declared-no-source`). So is any
 malformed entry (`declared-malformed`). A `levels` glob adds the grid checks to the files it matches; a scene
-or script it matches still gets every other check. Declaring a motif is a design call, so it's Duff's: agents
+or script it matches still gets every other check. A legend maps one character to one motif name from
+`tools/ai_tells.json`. When globs overlap their legends add up; a character given two motifs is flagged
+(`level-conflict`) and counts as both. Declaring a motif is a design call, so it's Duff's: agents
 propose it in a PR, they don't decide it.
 
 ## Baseline

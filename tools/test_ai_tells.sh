@@ -100,7 +100,7 @@ done
 
 # the source has to be a file in this repo: a folder, a missing string or a path that leaves the repo is no design doc
 echo "not ours" > "$t/outside.md"; ln -s "$t/outside.md" "$g/docs/link.md"
-for src in '"."' '"docs"' '"docs/"' '"../outside.md"' "\"$t/outside.md\"" '"docs/link.md"' '["docs/design.md"]' '7'; do
+for src in '"."' '"docs"' '"docs/"' '"../outside.md"' "\"$t/outside.md\"" '"docs/link.md"' "\"$g/docs/design.md\"" '["docs/design.md"]' '7'; do
   printf '{"motifs":{"light_props":{"source":%s,"words":["lantern"],"units":["scenes/street.tscn"]}}}' "$src" > "$g/ai_tells.declared.json"
   out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
   echo "$out" | grep -qF "AI-TELL FLAG [declared-no-source:light_props]" || fail "source $src accepted as a design doc, or crashed the census"
@@ -124,6 +124,54 @@ for bad in '{"motifs":["light_props"]}' '{"levels":{"glob":"rooms/*.txt"}}' '{"l
   echo "$out" | grep -qF "AI-TELL FLAG [declared-malformed" || fail "malformed declaration file not flagged, or crashed the census: $bad"
   echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "malformed declaration file silenced the motif: $bad"
 done
+# a file that isn't JSON, or says one key twice (the last would win in silence), is flagged, never a crash
+for bad in '' '{' '{"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props","L":"moons"}}]}' \
+           '{"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props"}}],"levels":[]}'; do
+  echo "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-malformed" || fail "unreadable declaration file not flagged, or crashed the census: $bad"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "unreadable declaration file silenced the motif: $bad"
+done
+# characters no path or terminal takes (NUL, a lone surrogate) and absurd nesting are refused like the rest
+for bad in '{"motifs":{"light_props":{"source":"x\u0000y","words":["lantern"],"units":["scenes/street.tscn"]}}}' \
+           '{"motifs":{"light_props":{"source":"\ud800","words":["lantern"],"units":["scenes/street.tscn"]}}}' \
+           '{"levels":[{"glob":"rooms/*.txt","legend":{"\ud800":"x"}}]}' "$(python3 -c 'print("[" * 100000)')"; do
+  printf '%s' "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" --md "$t/o.md" 2>&1)
+  echo "$out" | grep -q "AI-TELL FLAG \[declared-" || fail "odd characters or nesting not flagged, or crashed the census: $(printf '%.60s' "$bad")"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "odd characters or nesting silenced the motif: $(printf '%.60s' "$bad")"
+done
+# a legend maps one glyph to one known motif; a bad entry is flagged and the good one beside it still counts
+for bad in '"#":"light:props"' '"#":"light_props:x"' '"#":""' '"#":"lanterns"' '"#":7' '"#":null' '"#":["light_props"]' '"#":{"a":1}' \
+           '"LL":"light_props"' '"":"light_props"'; do
+  for legend in "$bad,\"L\":\"light_props\"" "\"L\":\"light_props\",$bad"; do
+    printf '{"levels":[{"glob":"rooms/*.txt","legend":{%s}}]}' "$legend" > "$g/ai_tells.declared.json"
+    out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+    echo "$out" | grep -qF "AI-TELL FLAG [declared-malformed:levels:0:" || fail "bad legend entry not flagged, or crashed the census: $bad"
+    echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:rooms/a.txt]" || fail "a bad legend entry hid the good one beside it: $legend"
+  done
+done
+# level globs that overlap add up, in either order: four placements stay four, not none and not eight
+mkdir -p "$g/halls"; printf '######\n#L..L#\n#.L..#\n#...L#\n#..#.#\n######\n' > "$g/halls/four.txt"
+one='{"glob":"halls/*.txt","legend":{"L":"light_props"}}'
+for two in '{"glob":"halls/*","legend":{}}' '{"glob":"halls/*"}' '{"glob":"halls/*","legend":{"#":"moons"}}' '{"glob":"halls/*","legend":{"L":"light_props"}}'; do
+  for specs in "$one,$two" "$two,$one"; do
+    printf '{"levels":[%s]}' "$specs" > "$g/ai_tells.declared.json"
+    out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+    echo "$out" | grep -F "AI-TELL FLAG [motif:light_props:halls/four.txt]" | grep -qF ": 4 light_props motif placements" || fail "overlapping level globs changed the placement count: $specs"
+    echo "$out" | grep -qF "level-conflict" && fail "compatible level globs called a conflict: $specs"
+  done
+done
+# two globs that give one glyph different motifs: flagged, and neither count is lost
+two='{"glob":"halls/*","legend":{"L":"moons"}}'
+for specs in "$one,$two" "$two,$one"; do
+  printf '{"levels":[%s]}' "$specs" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  for id in "level-conflict:halls/four.txt:L" "motif:light_props:halls/four.txt" "motif:moons:halls/four.txt"; do
+    echo "$out" | grep -qF "AI-TELL FLAG [$id]" || fail "conflicting level globs: no flag [$id]: $specs"
+  done
+done
+rm -r "$g/halls"
 # a level glob adds the grid checks, it never replaces a file's own
 printf '{"levels":[{"glob":"scenes/*","legend":{}},{"glob":"scripts/*","legend":{}},{"glob":"assets/*/*","legend":{}},{"glob":"rooms/*.txt","legend":{"L":"light_props"}}]}' > "$g/ai_tells.declared.json"
 out=$(python3 "$here/ai_tell_census.py" --root "$g")
