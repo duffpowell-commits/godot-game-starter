@@ -84,23 +84,25 @@ static func _num(v: float) -> String:
 	return str(snappedf(v, 0.001))
 
 
-## Builds the panel: bottom half of the screen, no dimming, so the game stays visible and playable
-## above it. HIDE folds it into a small TUNE tab at the top. Returns the panel root.
+## Builds the panel: the side of the screen the stick is not on, no dimming, so the game stays visible
+## and you can still move. HIDE folds it into a small TUNE tab at the top. Returns the panel root.
 static func open(parent: Node, defaults: Dictionary, on_close: Callable) -> Control:
 	var tree := parent.get_tree()
 	var root := Control.new()
 	root.name = "TunePanel"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE   # touches above the panel reach the game
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE   # touches beside the panel reach the game
 	root.theme = UI.theme()
 	root.process_mode = Node.PROCESS_MODE_ALWAYS
 	parent.add_child(root)
 
 	var panel := PanelContainer.new()
 	panel.name = "Body"
-	panel.anchor_left = 0.0
-	panel.anchor_right = 1.0
-	panel.anchor_top = 0.55
+	var st := tree.root.get_node_or_null("Settings")
+	var left: bool = st != null and st.get_value("left_handed")
+	panel.anchor_left = 0.0 if left else 0.54
+	panel.anchor_right = 0.46 if left else 1.0
+	panel.anchor_top = 0.0
 	panel.anchor_bottom = 1.0
 	root.add_child(panel)
 	var outer := VBoxContainer.new()
@@ -128,9 +130,6 @@ static func open(parent: Node, defaults: Dictionary, on_close: Callable) -> Cont
 		panel.visible = true
 		tab.visible = false)
 	top.add_child(hide_b)
-	var share := UI.button("SHARE VALUES", func(): _share(tree, defaults))
-	share.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(share)
 	var close_b := UI.button("CLOSE", on_close)
 	close_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(close_b)
@@ -154,7 +153,10 @@ static func open(parent: Node, defaults: Dictionary, on_close: Callable) -> Cont
 		col.add_child(UI.label(k.to_upper(), 20, UI.ACCENT))
 		for prop in ks[k]["spec"]:
 			_slider(col, ks[k]["nodes"], k, prop, ks[k]["spec"][prop])
-	col.add_child(UI.button("RESET TO CODE VALUES", func():
+	var last := UI.columns()               # wraps long names, so big text keeps the panel narrow
+	col.add_child(last)
+	last.add_child(UI.button("SHARE VALUES", func(): _share(tree, defaults)))
+	last.add_child(UI.button("RESET TO CODE VALUES", func():
 		clear()
 		for k in ks:
 			for n in ks[k]["nodes"]:

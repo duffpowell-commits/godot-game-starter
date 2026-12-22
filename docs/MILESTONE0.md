@@ -41,7 +41,7 @@ Moved out of CLAUDE.md on Nov 21 (lean harness): CLAUDE.md loads into every sess
 18. **Phone kit + build clip** (Duff, Nov 21): quality tier picked on first launch (`quality.gd`, Settings
     -> GRAPHICS, `TIER PASS`), background scene loads (`Loader.go`, `LOAD PASS`), atlases
     (`atlas.gd` + `tools/pack_atlas.py`, `test_atlas_regions`), ETC2/ASTC check, and the bot's 10 s
-    gameplay clip (`CLIP PASS`; 15 s, vertical 720x1280; CI posts `<repo>_gameplay.mp4` to the dev release).
+    gameplay clip (`CLIP PASS`; 15 s, wide 1280x720; CI posts `<repo>_gameplay.mp4` to the dev release).
 19. **QoL + social** (Duff, Nov 21): battery saver (`Battery` autoload, `BATTERY PASS`), GAME MUSIC off so the
     player's own music plays (iOS mixes with others), Buffer drafts workflow (`buffer_drafts.yml`, needs
     `BUFFER_API_KEY` secret; drafts only, `tools/test_buffer_drafts.py`). After engine upgrades delete

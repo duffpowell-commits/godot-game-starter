@@ -9,15 +9,26 @@ const StudioSplash = preload("res://branding/studio_splash.gd")
 
 static func open(parent: Node) -> VBoxContainer:
 	var s: Node = parent.get_node("/root/Settings")
-	var box := UI.sheet(parent, 500)
-	box.add_child(UI.label("SETTINGS", 28, UI.ACCENT))
+	var box := UI.sheet(parent, 840)
+	# DONE sits beside the heading, so it's in reach however far down the list you are.
+	var top := HBoxContainer.new()
+	var head := UI.label("SETTINGS", 28, UI.ACCENT)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top.add_child(head)
+	var done := UI.button("DONE", func(): UI.close_sheet(box))
+	done.custom_minimum_size.x = 180
+	top.add_child(done)
+	box.add_child(top)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 600)
+	scroll.name = "List"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
 	box.add_child(scroll)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", UI.GAP)
+	var fit := func(): scroll.custom_minimum_size.y = maxf(3 * UI.MIN_TOUCH, parent.get_viewport().get_visible_rect().size.y - 190)
+	fit.call()
+	(box.get_meta("sheet") as Control).resized.connect(fit)
+	var col := UI.columns()
 	scroll.add_child(col)
 
 	_slider(col, s, "MASTER VOLUME", "master", 0.0, 1.0)
@@ -49,7 +60,6 @@ static func open(parent: Node) -> VBoxContainer:
 	_toggle(col, s, "SHARE ANONYMOUS STATS", "share_stats")
 	col.add_child(UI.button("CONTROLS", func(): open_controls(parent)))
 	col.add_child(UI.button("CREDITS", func(): _open_credits(parent)))
-	box.add_child(UI.button("DONE", func(): UI.close_sheet(box)))
 	return box
 
 
@@ -77,7 +87,9 @@ static func _toggle(col: Control, s: Node, title: String, key: String, after: Ca
 
 
 static func _slider(col: Control, s: Node, title: String, key: String, lo: float, hi: float) -> void:
-	col.add_child(UI.label(title, 20))
+	var cell := VBoxContainer.new()        # name over slider, together in one column
+	cell.add_theme_constant_override("separation", 0)
+	cell.add_child(UI.label(title, 20))
 	var sl := HSlider.new()
 	sl.name = key
 	sl.min_value = lo
@@ -87,16 +99,19 @@ static func _slider(col: Control, s: Node, title: String, key: String, lo: float
 	sl.custom_minimum_size = Vector2(0, UI.MIN_TOUCH - 16)
 	sl.focus_mode = Control.FOCUS_NONE
 	sl.value_changed.connect(func(v: float): s.set_value(key, v))
-	col.add_child(sl)
+	cell.add_child(sl)
+	col.add_child(cell)
 
 
 ## CONTROLS: every action with its key / pad input. Tap one, then press the new key or button.
 static func open_controls(parent: Node) -> VBoxContainer:
 	var c: Node = parent.get_node("/root/Controls")
-	var box := UI.sheet(parent, 500)
+	var box := UI.sheet(parent, 840)
 	box.add_child(UI.label("CONTROLS", 28, UI.ACCENT))
 	var hint := UI.label("Tap an action, then press a key or pad button", 18, UI.DIM)
 	box.add_child(hint)
+	var grid := UI.columns()
+	box.add_child(grid)
 	for a in c.ACTIONS:
 		var b := UI.button(c.ACTIONS[a] + ": " + c.describe(a), Callable(), 64)
 		b.name = a
@@ -108,7 +123,7 @@ static func open_controls(parent: Node) -> VBoxContainer:
 				b.text = c.ACTIONS[a] + ": " + c.describe(a)
 				hint.text = "Saved"
 			box.add_child(cap))
-		box.add_child(b)
+		grid.add_child(b)
 	box.add_child(UI.button("RESET TO DEFAULTS", func():
 		c.reset()
 		UI.close_sheet(box)

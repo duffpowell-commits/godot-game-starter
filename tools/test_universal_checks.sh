@@ -1,5 +1,5 @@
 #!/bin/sh
-# Self-test for the five universal checks (Torque work order, Dec 16 2026). Each check runs on one
+# Self-test for the universal checks (Torque work order, Dec 16 2026; widescreen added Dec 22 2026). Each check runs on one
 # fixture it must PASS and at least one it must FAIL, with the expected reason, so a check that
 # stopped biting turns this red. Fixtures: tests/fixtures/universal/.
 # Usage: tools/test_universal_checks.sh [--no-web]  -> last line UNIVERSAL CHECKS PASS
@@ -64,6 +64,22 @@ case_ 1 "engine: build.yml GODOT_VERSION is '4.7.2-stable'" "doctor: engine not 
 case_ 1 "presets: export_presets.cfg is missing" "doctor: missing export presets fails" $D --root $F/doctor_fail_presets --signing-dir $F/sig_pass
 case_ 1 "naming: signing/mygame.keystore.enc doesn't follow the shared naming" "doctor: off-name signing references fail" $D --root $F/doctor_fail_naming --signing-dir $F/sig_bad_names
 case_ 1 "fail-open: unlock.sh succeeds with KEYSTONE_PASS unset" "doctor: fail-open unlock.sh fails" $D --root $F/doctor_pass --signing-dir $F/sig_fail_open
+# 6. Widescreen: the project's settings, then the orientation inside a finished APK
+O="python3 tools/check_orientation.py"
+case_ 1 "screen: project.godot window/handheld/orientation is 1" "doctor: upright project fails" sh -c "cp -R $F/doctor_pass $tmp/tall && sed -i 's/orientation=4/orientation=1/' $tmp/tall/project.godot && $D --root $tmp/tall --signing-dir $F/sig_pass"
+case_ 0 "ORIENTATION PASS (wide)" "orientation: sensor landscape project passes" $O --root $F/orientation/proj_wide
+case_ 1 "orientation is 1, want 4" "orientation: portrait project fails" $O --root $F/orientation/proj_portrait
+case_ 1 "orientation is 6, want 4" "orientation: plain sensor project (Slop Wars) fails" $O --root $F/orientation/proj_sensor
+case_ 1 "base size is 540x960" "orientation: sideways with a tall base fails" $O --root $F/orientation/proj_wide_tall_base
+case_ 0 "ORIENTATION PASS (upright)" "orientation: upright with Duff's words passes" $O --root $F/orientation/proj_upright_ok
+case_ 1 "line 2 is empty" "orientation: upright without Duff's words fails" $O --root $F/orientation/proj_upright_no_words
+case_ 0 "11 userLandscape" "orientation: APK that opens sideways passes" $O --apk $F/orientation/wide_11.apk --root $F/orientation/proj_wide
+case_ 1 "carries 1 portrait" "orientation: upright APK fails" $O --apk $F/orientation/upright_1.apk --root $F/orientation/proj_wide
+case_ 1 "carries 13 fullUser" "orientation: APK that obeys the rotate lock fails" $O --apk $F/orientation/sensor_13.apk --root $F/orientation/proj_wide
+case_ 1 "carries 0 landscape" "orientation: APK that never flips over fails" $O --apk $F/orientation/fixed_0.apk --root $F/orientation/proj_wide
+case_ 0 "ORIENTATION PASS (upright" "orientation: upright APK of an upright game passes" $O --apk $F/orientation/upright_1.apk --root $F/orientation/proj_upright_ok
+case_ 1 "carries 11 userLandscape" "orientation: sideways APK of an upright game fails" $O --apk $F/orientation/wide_11.apk --root $F/orientation/proj_upright_ok
+case_ 1 "can't read the orientation" "orientation: a file that isn't an APK fails" $O --apk $F/receipt/artifact.apk --root $F/orientation/proj_wide
 # 2. Web export smoke
 if [ "$1" != "--no-web" ]; then
   case_ 0 "WEB SMOKE PASS" "web: canvas with a real first frame passes" python3 tools/web_smoke.py $F/web_pass --timeout 20

@@ -146,6 +146,7 @@ func _run() -> void:
 	await _click("SETTINGS")
 	await _frames(10)
 	await _shot("settings")
+	await _wide_checks()
 	var master := get_tree().root.find_child("master", true, false) as HSlider
 	var ui_bus := AudioServer.get_bus_index("UI")
 	if master != null:
@@ -586,7 +587,7 @@ func _standards_checks(ct: Node, coach_was: bool) -> void:
 	# Controls legend: hidden for touch players, shows on the first key/pad press, follows remaps,
 	# and the Settings toggle hides it.
 	var lg: PanelContainer = preload("res://scripts/controls_legend.gd").make(["jump", "pause"])
-	lg.top = 420                              # below the scene's own legend
+	lg.top = 225                              # below the scene's own legend
 	ct.ui.add_child(lg)
 	await _frames(2)
 	var hidden_touch := not lg.visible
@@ -634,7 +635,7 @@ func _standards_checks(ct: Node, coach_was: bool) -> void:
 	_check(not tel.allowed() and tel.events().size() > 0, "TELEMETRY PASS (%d events kept on the phone, nothing sent)" % tel.events().size())
 
 
-# ---------------------------------------------------------------- 15 s gameplay clip (vertical)
+# ---------------------------------------------------------------- 15 s gameplay clip (wide)
 
 ## Plays a 15 s scripted fight (run, jump, punch combo, dodge, knockback) and saves every drawn
 ## frame as JPG in `clip` + fps.txt (frames / real seconds). tools/autoplay.sh turns it into
@@ -690,6 +691,50 @@ func _record_clip(ct: Node) -> void:
 	f.store_string("%.3f" % (frames / secs))
 	f.close()
 	_check(frames >= 60 and secs >= CLIP_SECS, "CLIP PASS (%d frames over %.1f s saved for the build video)" % [frames, secs])
+
+
+# ---------------------------------------------------------------- widescreen (Duff, Dec 22 2026)
+
+## The project opens sideways, the canvas is wide, and a thumb can scroll a list that a wide screen
+## is too short for: a real finger drag that starts ON a button moves the list and presses nothing.
+func _wide_checks() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var turned: int = ProjectSettings.get_setting("display/window/handheld/orientation", 0)
+	_check(turned == DisplayServer.SCREEN_SENSOR_LANDSCAPE and size.x > size.y,
+		"WIDE PASS (sensor landscape, canvas %dx%d)" % [size.x, size.y])
+	var list := get_tree().root.find_child("List", true, false) as ScrollContainer
+	var b := get_tree().root.find_child("vibration", true, false) as Button
+	if list == null or b == null:
+		_check(false, "THUMB SCROLL PASS (no settings list on screen)")
+		return
+	list.ensure_control_visible(b)
+	await _frames(3)
+	var was: String = b.text
+	var from := list.scroll_vertical
+	var p: Vector2 = get_viewport().get_final_transform() * b.get_global_rect().get_center()
+	Input.emulate_touch_from_mouse = true      # only so Godot counts this computer as having a touchscreen
+	await _finger(p, true)
+	for i in 12:
+		var d := InputEventScreenDrag.new()
+		d.position = p - Vector2(0, 10 * (i + 1))
+		d.relative = Vector2(0, -10)
+		Input.parse_input_event(d)
+		await _frames(1)
+	await _finger(p - Vector2(0, 120), false)
+	Input.emulate_touch_from_mouse = false
+	await _frames(5)
+	_check(list.scroll_vertical > from + 40 and b.text == was,
+		"THUMB SCROLL PASS (list moved %d, nothing pressed)" % (list.scroll_vertical - from))
+	list.scroll_vertical = 0
+	await _frames(3)
+
+
+func _finger(p: Vector2, down: bool) -> void:
+	var t := InputEventScreenTouch.new()
+	t.position = p
+	t.pressed = down
+	Input.parse_input_event(t)
+	await _frames(2)
 
 
 # ---------------------------------------------------------------- helpers

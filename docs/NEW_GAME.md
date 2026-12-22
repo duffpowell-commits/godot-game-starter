@@ -11,6 +11,11 @@
      (`com.duffpowell.godotgamestarter`, kept because it already shipped), and CI fails a game that
      still declares it. A game whose package already shipped under another name keeps that name in
      `GAME_PACKAGE`. Check: `python3 tools/check_package.py` -> `PACKAGE CHECK PASS`.
+   - **The game is widescreen** (Duff, Dec 22 2026: "unless specified our games will be made widescreen as a
+     standard"). The template is already set up that way; there's nothing to do. Only if Duff says this
+     game is upright: write it in the scope doc, then add a `GAME_ORIENTATION` file (line 1 `upright`,
+     line 2 his words and where they are), set `window/handheld/orientation=1` and turn the base size round.
+     Check: `python3 tools/check_orientation.py` -> `ORIENTATION PASS`.
    - Replace the starter icon with the game icon and set `config/icon` in project.godot.
    - The coding AI then sets `package/unique_name` in export_presets.cfg to that package.
 2. In the new repo add the `KEYSTONE_PASS` secret, same passphrase as every game (docs/SIGNING.md).

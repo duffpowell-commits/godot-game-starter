@@ -21,6 +21,8 @@ Fails on:
   naming     signing/ doesn't hold the shared names keystone.keystore.enc + keystone.sha256 +
              unlock.sh, holds another key/pin file, or build.yml doesn't run signing/unlock.sh with
              secrets.KEYSTONE_PASS, or unlock.sh doesn't point at the shared names
+  screen     the project isn't set up widescreen, and no GAME_ORIENTATION file quotes Duff asking for
+             an upright game (tools/check_orientation.py)
   fail-open  unlock.sh can exit 0 without KEYSTONE_PASS (same probe as tools/check_signing.py)
 """
 import argparse, hashlib, io, os, re, sys
@@ -28,7 +30,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check_package, check_signing  # noqa: E402
+import check_orientation, check_package, check_signing  # noqa: E402
 
 TEMPLATE_PKG = "com.duffpowell.starter"
 TEMPLATE_NAME = "Starter Game"
@@ -107,6 +109,11 @@ def main():
         m = re.search(r'^config/features=PackedStringArray\("([^"]*)"', project, re.M)
         if not m or not re.match(r"^4\.8$", m.group(1)):
             bad("engine", "project.godot config/features is %r, want \"4.8\"" % (m.group(1) if m else None))
+
+    # widescreen unless Duff said otherwise
+    if project is not None:
+        for p in check_orientation.project_problems(root):
+            bad("screen", p)
 
     # export presets
     if presets is None:

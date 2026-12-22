@@ -13,7 +13,8 @@ Each prints "BRAND <CHECK> PASS", or "BRAND <CHECK> FAIL: <reason>" with exit 1.
 
 1 pagekit     page_kit/ must hold description.md (non-empty), tags.txt (exactly 10 distinct non-empty
               tags, one per line), cover.png at exactly 630x500, and screenshots/ with >= 3 phone-size
-              images (portrait, width >= 360, height/width between 1.6 and 2.3, e.g. 540x960, 1080x2400).
+              images of one shape, the way the game is held (short side >= 360, long/short between
+              1.6 and 2.3): wide, e.g. 960x540 or 2400x1080, or upright, e.g. 1080x2400.
 2 logo        branding/studio_logo.webp must be byte-identical (SHA-256) to the canonical master: the
               starter's copy. In godot-game-starter the master is the file itself, pinned by
               branding/studio_logo.sha256. Elsewhere it's fetched from the starter's main branch (or
@@ -130,19 +131,20 @@ def pagekit(a):
             out.append("page_kit/cover.png is %dx%d, needs 630x500" % size)
     sd = os.path.join(kit, "screenshots")
     shots = sorted(f for f in os.listdir(sd) if f.lower().endswith(IMG)) if os.path.isdir(sd) else []
-    phone = []
+    phone = {"wide": [], "upright": []}
     for f in shots:
         size, err = decoded_size(os.path.join(sd, f))
         if err:
             print("  can't decode screenshots/%s (%s); not counted" % (f, err))
             continue
         w, h = size
-        if w >= 360 and 1.6 <= h / float(w) <= 2.3:
-            phone.append(f)
+        if min(w, h) >= 360 and 1.6 <= max(w, h) / float(min(w, h)) <= 2.3:
+            phone["wide" if w > h else "upright"].append(f)
         else:
             print("  not phone-size: screenshots/%s (%dx%d)" % (f, w, h))
-    if len(phone) < 3:
-        out.append("page_kit/screenshots/ has %d phone-size screenshots, needs at least 3" % len(phone))
+    most = max(len(p) for p in phone.values())
+    if most < 3:
+        out.append("page_kit/screenshots/ has %d phone-size screenshots, needs at least 3 of one shape (wide or upright)" % most)
     return out
 
 

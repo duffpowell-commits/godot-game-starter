@@ -15,7 +15,9 @@ const ControlsLegend = preload("res://scripts/controls_legend.gd")
 
 const LIVES := 3
 const PER_LEVEL := 10
+const GROUND := 60.0         # height of the line an orb must not cross
 const ORB_R := 40.0          # tap target radius in base units (80 wide, above the 72 rule)
+const EDGE := 200.0          # orbs fall between the corner buttons, never behind one
 
 var level := 1
 var score := 0
@@ -145,9 +147,10 @@ func _process(dt: float) -> void:
 	if spawn_t <= 0.0:
 		spawn_t = maxf(0.35, 1.1 - 0.08 * level)
 		var w := field.size.x
-		orbs.append({"pos": Vector2(rng.randf_range(ORB_R + 10, w - ORB_R - 10), -ORB_R),
-			"vel": rng.randf_range(160, 220) + 25 * level, "bad": rng.randf() < 0.3, "t": 0.0})
-	var bottom := field.size.y - 150
+		# Speed is a share of the screen's height a second, so a wide screen isn't a shorter fuse.
+		orbs.append({"pos": Vector2(rng.randf_range(EDGE + ORB_R, w - EDGE - ORB_R), -ORB_R),
+			"vel": (rng.randf_range(0.17, 0.23) + 0.026 * level) * field.size.y, "bad": rng.randf() < 0.3, "t": 0.0})
+	var bottom := field.size.y - GROUND
 	for o in orbs.duplicate():
 		o.pos.y += o.vel * dt * k
 		o.t += dt
@@ -220,7 +223,7 @@ func _slow() -> void:
 
 func _draw_field(f: Control) -> void:
 	f.draw_rect(Rect2(Vector2.ZERO, f.size), UI.BG)
-	var bottom := f.size.y - 150
+	var bottom := f.size.y - GROUND
 	f.draw_line(Vector2(0, bottom), Vector2(f.size.x, bottom), UI.DIM, 2.0)
 	var low: bool = _settings.get_value("low_graphics")
 	for o in orbs:
@@ -250,11 +253,13 @@ func pause() -> void:
 	paused = true
 	checkpoint()
 	get_node("/root/Subs").clear()
-	sheet_box = UI.sheet(self)
+	sheet_box = UI.sheet(self, 520)
 	sheet_box.add_child(UI.label("PAUSED", 30, UI.ACCENT))
 	sheet_box.add_child(UI.button("RESUME", resume, 88))
-	sheet_box.add_child(UI.button("SETTINGS", func(): SettingsSheet.open(self)))
-	sheet_box.add_child(UI.button("REPORT A BUG", func(): BugReport.open(self)))
+	var more := UI.columns()
+	more.add_child(UI.button("SETTINGS", func(): SettingsSheet.open(self)))
+	more.add_child(UI.button("REPORT A BUG", func(): BugReport.open(self)))
+	sheet_box.add_child(more)
 	sheet_box.add_child(UI.button("QUIT TO TITLE", quit_to_title))
 
 

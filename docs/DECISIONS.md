@@ -1,5 +1,31 @@
 # Decisions log (catch-up file for Claude, Grok and any agent)
 
+## 2026-12-22: Widescreen unless Duff says otherwise
+Duff, Dec 22: "Also unless specified our games will be made widescreen as a standard, record that to the
+nexus and gadot repo". Same day, two test builds had caught him out: rnddnd was locked upright, and Slop
+Wars only turned when the phone's auto-rotate was on. Until now this template was upright (540x960,
+`orientation=1`), so every game made from it started upright.
+
+**What changed**
+- `project.godot`: base 960x540, `window/handheld/orientation=4` (sensor landscape). Godot 4.8 writes that into
+  the APK as `userLandscape`: it opens sideways with auto-rotate off, and turns to either sideways direction
+  when auto-rotate is on. Plain "sensor" (6) becomes `fullUser`, which stays upright when auto-rotate is off;
+  that was Slop Wars' bug.
+- The short side is still 540, so text sizes, `UI.MIN_TOUCH` and every existing number keep their size on a phone.
+- Screens: title (name left, menu right), settings, controls, dev menu, bug report, pause, live tuning (docked to
+  one side), captions (between the thumbs), the action buttons (a corner cluster, mirrored for left-handers).
+  `UI.columns()` is new. `UI.sheet` scrolls when it's taller than the screen.
+- Orb Catch: falling speed is a share of the screen's height, so a shorter screen isn't harder.
+- Buttons pass drags on to their list. A finger drag that started on a button used to do nothing (seen failing:
+  "list moved 0"), and a wide screen scrolls more than an upright one.
+- Checks: `tools/check_orientation.py` (project settings through the repo doctor; the finished APK with `--apk`),
+  `test_wide_screens_fit` (13 screens, 3 phone shapes, normal and biggest text, both hands), `test_opens_sideways`,
+  `WIDE PASS`, `THUMB SCROLL PASS`.
+- The build clip is 16:9 now. TikTok, Shorts and Reels want 9:16, so a vertical cut is its own job.
+
+**Upright games**: only on Duff's word, quoted in `GAME_ORIENTATION` and in the scope doc (docs/NEW_GAME.md).
+**Not changed**: no game repo. Which of the upright games convert is Duff's call.
+
 ## 2026-12-18: duff-ok label retired
 Duff retired the `duff-ok` label on Dec 17, 2026 and confirmed it to Claude in chat on Dec 18
 ("retired the duff-ok label on Dec 17. Remove the label requirement from the starter's rule lock").
