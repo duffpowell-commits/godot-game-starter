@@ -1,7 +1,7 @@
 name: send clip to Buffer drafts
 
 # One tap from the phone: github.com -> this repo -> Actions -> "send clip to Buffer drafts" -> Run.
-# Takes the latest 15 s vertical gameplay clip from the dev release and leaves one DRAFT per video
+# Takes the latest 15 s gameplay clip (16:9; crop it for a vertical channel) from the dev release and leaves one DRAFT per video
 # channel in Buffer (TikTok, Shorts, Instagram, X, Bluesky...). Nothing is published or queued to go
 # live: Duff schedules or deletes each draft in the Buffer app. Needs the BUFFER_API_KEY repo secret.
 # The clip link must be public, so this works for public repos (private repo releases need sign-in).

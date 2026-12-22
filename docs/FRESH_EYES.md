@@ -16,6 +16,9 @@ every session checks the PR's combined status, not just the check runs.
    - Bugs: wrong logic, nulls, a freed node, a missed `await`, save format changed without a `Save.VERSION` bump.
    - House rules: `ui.gd` helpers for UI, `Subs.cue` for sounds, `UI.key()` + a shape cue for colours,
      focus-out/back-button handling in gameplay scenes, a PASS line in autoplay for new things.
+   - An upright game: if the PR adds or changes `GAME_ORIENTATION`, open both of its links. Block unless the
+     scope doc holds Duff's own words and somebody other than the builder wrote the confirmation. CI only
+     checks that the links are there.
    - Trust the diff, not the claim: tests and autoplay were actually run (CI logs), not just said.
    - Rule lock: the head commit has a `rule-lock` status. Missing or failed = block (the workflow was
      deleted, crashed, or the judge errored). If it says RULE CHANGE, list every rule file the diff

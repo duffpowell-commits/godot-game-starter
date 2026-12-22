@@ -14,10 +14,12 @@
 - Never make a new key, never commit an unlocked keystore or the passphrase, never print it.
 
 ## What CI ships
-Every push to `main`: parse check, rule tests, autoplay bot, signed APK. Then the repo's `dev`
+Every push to `main`: parse check, rule tests, autoplay bot, signed APK that is read back to make sure
+it opens the way the game is held (`tools/check_orientation.py --apk`): sideways, or upright for a game on
+record as upright (00-core.md). Then the repo's `dev`
 release gets `<repo>.apk`, `version.json` (the in-app updater reads it) and
-`<repo>_gameplay.mp4`: 15 s of real play recorded by the bot, vertical 9:16 at 720x1280 (ready for
-TikTok, Shorts, Reels), so Duff can watch a build without installing it. PRs keep the same files
+`<repo>_gameplay.mp4`: 15 s of real play recorded by the bot at the game's own shape: wide 16:9 at
+1280x720 (TikTok, Shorts and Reels want a vertical cut of it), or 720x1280 for an upright game, so Duff can watch a build without installing it. PRs keep the same files
 as run artifacts.
 
 ## Clip to social: Buffer drafts only
