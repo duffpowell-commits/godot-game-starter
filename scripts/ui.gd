@@ -177,7 +177,7 @@ static func sheet(parent: Node, width: int = 460) -> VBoxContainer:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(width, 0)
+	panel.custom_minimum_size = Vector2(minf(width, parent.get_viewport().get_visible_rect().size.x - 2 * SHEET_MARGIN), 0)
 	center.add_child(panel)
 	var scroll := ScrollContainer.new()
 	scroll.name = "SheetScroll"

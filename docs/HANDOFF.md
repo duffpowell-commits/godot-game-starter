@@ -23,7 +23,7 @@ and a newest-first log.
   player review, get Duff's OK on one card, then build it in one pass. Blind reviews only when Duff
   asks (he cancelled them on Nov 26).
 - **Widescreen** (Duff, Dec 22, 2026): every game opens sideways unless he says otherwise. `tools/check_orientation.py`
-  checks the project, and the finished APK with `--apk`. How a game goes upright: docs/NEW_GAME.md.
+  checks the project, and with `--apk` the launch screen of a finished APK. How a game goes upright: docs/NEW_GAME.md.
 - **Handoff log:** keep `docs/HANDOFF.md` current in every PR (this file is the template).
 - **Mascot:** the three-eyed fox is a rare cameo in every game, never a pal, never game-ruining. Duff
   OKs the art on a card first. docs/MASCOT.md.
@@ -62,8 +62,8 @@ and a newest-first log.
 
 ## Log (newest first)
 - 2026-12-22 Claude: widescreen is the template's default (docs/DECISIONS.md). Base 960x540, sensor landscape, every
-  starter screen laid out wide, `test_wide_screens_fit` + `WIDE PASS` + `THUMB SCROLL PASS`, `tools/check_orientation.py`
-  in the repo doctor. A finger drag that starts on a button now scrolls its list; before, only the gaps did. Open: a
+  starter screen laid out wide, `test_wide_screens_fit` + `WIDE PASS` + `THUMB SCROLL PASS` + `SHEET TOUCH PASS`,
+  `tools/check_orientation.py` in the repo doctor (its self-test: `tools/test_orientation.py`). A finger drag that starts on a button now scrolls its list; before, only the gaps did. Open: a
   web build held upright in a phone browser still draws, but small (WRR PR #53 has a turn-your-phone screen to port).
 - 2026-12-20 Claude: re-pinned the pull source to Foxboard main @ 9081cca (PR #25 merge; `library/` on main) and merged starter main into the branch.
 - 2026-12-18 Claude: `tools/pull_assets.py` (+ self-test, `docs/ASSET_LIBRARY.md`) pulls pinned, hash-checked assets from the Foxboard library into `assets/lib/` with `ASSETS.lock`; budget and triangle tallies; `--verify` for game CI. Foxboard lane Day 0.
