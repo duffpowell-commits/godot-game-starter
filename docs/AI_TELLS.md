@@ -8,7 +8,7 @@ Two halves:
   `tools/ai_tells.json`, self-test `tools/test_ai_tells.sh`, CI `.github/workflows/ai_tells.yml`.
   Numbers per unit, posted on every PR. Any flag not in `AI_TELL_BASELINE.txt` fails the `ai-tell` check.
 - **Charter (judgement):** what a census can't see. It's a reviewer checklist item for the fresh-eyes
-  charter (`docs/FRESH_EYES.md`, a rule-locked file, so it goes in its own PR with Duff's `duff-ok`).
+  charter (`docs/FRESH_EYES.md`, a rule-locked file, so it goes in its own PR).
 
 A "unit" is each `.tscn`/`.tres`, each `.gd` (most of our games build scenes in code, so the script is
 the scene), each declared level file, plus `(asset files)` and `project.godot`. Only shipped paths
@@ -20,7 +20,7 @@ so it isn't counted (a file excluded from Android but not Web still ships, and s
 
 | id | indicator | how it's detected | flags at |
 |---|---|---|---|
-| M | **Motif props**, the lantern class: atmosphere props a builder reaches for by default. Classes: light_props (lantern, lamp, candle, torch, brazier, sconce, chandelier), carrion_birds, bones, cobwebs, moons, glow_crystals (crystal, rune, orb), glow_fungi, motes (firefly, ember, wisp), cogs, shackles | Word tokens (camelCase and digits split: `Lantern3` -> lantern) in res:// file names, node names (`[node name=]`, `.name = ""`), string literals (`text` = has a space, player-facing; `key` = no space), asset file names, and level glyphs from the game's declared legend (`placed`). Engine identifiers (`fog_density`) are never read. | 6 hits in one unit, or 4 placements in one level, for a motif the game hasn't declared |
+| M | **Motif props**, the lantern class: atmosphere props a builder reaches for by default. Classes: light_props (lantern, lamp, candle, torch, brazier, sconce, chandelier), carrion_birds, bones, cobwebs, moons, glow_crystals (crystal, rune, orb), glow_fungi, motes (firefly, ember, wisp), cogs, shackles | Word tokens (camelCase and digits split: `Lantern3` -> lantern) in res:// file names, node names (`[node name=]`, `.name = ""`), string literals (`text` = has a space, player-facing; `key` = no space), asset file names, and level glyphs from the game's declared legend (`placed`). Engine identifiers (`fog_density`) are never read. | 6 undeclared hits in one unit, or 4 placements in one level |
 | D1 | Stock Godot icon | `config/icon` file or `icon.svg` contains Godot blue `#478cbf` | any |
 | D2 | Godot boot splash | `project.godot` has no `boot_splash/image` and no `boot_splash/show_image=false` | any |
 | D3 | Engine default font | no `.ttf/.otf/.woff/.fnt` shipped and no custom font set | any |
@@ -47,13 +47,26 @@ config names the file: dead generated art still goes into the APK.
 `ai_tells.declared.json` at the game's root:
 
 ```json
-{"motifs": {"light_props": {"source": "docs/design/first_person_design.md"}},
+{"motifs": {"light_props": {"source": "docs/design/first_person_design.md",
+                            "words": ["lantern"],
+                            "units": ["scripts/fp_view.gd", "assets/models/hand_lantern.glb"]}},
  "levels": [{"glob": "rooms/*.txt", "legend": {"L": "light_props"}}]}
 ```
 
-A declared motif is still counted and printed on every run as `DECLARED (source)`; it just doesn't
-flag. The source file must exist or the declaration is ignored and flagged. Declaring a motif is a
-design call, so it's Duff's: agents propose it in a PR, they don't decide it.
+A declaration covers only the words it lists, in the files it lists. `units` are exact paths, no
+patterns; an art or model file is named by its own path. Those hits are still counted and printed on
+every run as `DECLARED`; they just don't count toward a flag. Everything else does: another scene full
+of lanterns, or candles in the same file as the approved lantern, still flags. Level placements (`placed`)
+carry no word, so a declaration never covers them: a level that means to hold 4 or more goes through the
+baseline, where Duff sees it.
+
+A declaration without `words` and `units`, or whose `source` isn't a file in this repo (a folder, an
+absolute path or an outside path doesn't count), is ignored and flagged (`declared-no-scope`, `declared-no-source`). So is any
+malformed entry (`declared-malformed`). A `levels` glob adds the grid checks to the files it matches; a scene
+or script it matches still gets every other check. A legend maps one character to one motif name from
+`tools/ai_tells.json`. When globs overlap their legends add up; a character given two motifs is flagged
+(`level-conflict`) and counts as both. Declaring a motif is a design call, so it's Duff's: agents
+propose it in a PR, they don't decide it.
 
 ## Baseline
 

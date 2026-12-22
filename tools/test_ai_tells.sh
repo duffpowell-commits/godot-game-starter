@@ -1,7 +1,7 @@
 #!/bin/sh
 # Self-test for tools/ai_tell_census.py: one fixture game full of AI tells must raise every flag
-# class, one clean fixture must come out CLEAN, a declaration must silence its motif (but still
-# print it), and a baseline must turn a FLAG into BASELINED without hiding it.
+# class, one clean fixture must come out CLEAN, a declaration must silence its named words in its named
+# files and nothing else (but still print them), and a baseline must turn a FLAG into BASELINED without hiding it.
 # Prints AI-TELL TEST PASS, or AI-TELL TEST FAIL: <what> (exit 1). Needs python3 + Pillow.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -79,16 +79,153 @@ echo "$out" | tail -1 | grep -q "^AI-TELL CENSUS: FLAGGED" || fail "tells fixtur
 # engine identifiers are not motifs: fog in a sentence counts as text, fog_density never does
 echo "$out" | grep -q "fog_density" && fail "identifier leaked into census"
 
-# ---------- declaration: silences the motif flag, keeps the count, needs a real source ----------
+# ---------- declaration: silences only the named words in the named files, keeps the count, needs a real source ----------
 mkdir -p "$g/docs"; echo "light is the clock" > "$g/docs/design.md"
-printf '{"motifs":{"light_props":{"source":"docs/design.md"}},"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props"}}]}' > "$g/ai_tells.declared.json"
+printf '{"motifs":{"light_props":{"source":"docs/design.md","words":["lantern"],"units":["scenes/street.tscn"]}},"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props"}}]}' > "$g/ai_tells.declared.json"
 out=$(python3 "$here/ai_tell_census.py" --root "$g")
-echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:" && fail "declared motif still flagged"
-echo "$out" | grep -q "light_props [0-9]* DECLARED (docs/design.md)" || fail "declared motif not printed with its count"
-printf '{"motifs":{"light_props":{"source":"docs/nope.md"}}}' > "$g/ai_tells.declared.json"
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" && fail "declared motif still flagged in its own unit"
+echo "$out" | grep -q "light_props [0-9]* (9 DECLARED, docs/design.md)" || fail "declared hits not printed with their count"
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:rooms/a.txt]" || fail "declaring one scene silenced a level full of lights"
+printf '{"motifs":{"light_props":{"source":"docs/nope.md","words":["lantern"],"units":["scenes/street.tscn"]}}}' > "$g/ai_tells.declared.json"
 out=$(python3 "$here/ai_tell_census.py" --root "$g")
 echo "$out" | grep -qF "AI-TELL FLAG [declared-no-source:light_props]" || fail "sourceless declaration not flagged"
 echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "sourceless declaration silenced the motif"
+# a declaration for the whole class (no words, no units) is what let one lantern excuse every room
+for scope in '' ',"words":["lantern"]' ',"units":["scenes/street.tscn"]' ',"words":[],"units":[]' ',"words":"lantern","units":"scenes/street.tscn"'; do
+  printf '{"motifs":{"light_props":{"source":"docs/design.md"%s}}}' "$scope" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g")
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-no-scope:light_props]" || fail "declaration without words and units not flagged ($scope)"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "declaration without words and units silenced the motif ($scope)"
+done
+
+# the source has to be a file in this repo: a folder, a missing string or a path that leaves the repo is no design doc
+echo "not ours" > "$t/outside.md"; ln -s "$t/outside.md" "$g/docs/link.md"
+for src in '"."' '"docs"' '"docs/"' '"../outside.md"' "\"$t/outside.md\"" '"docs/link.md"' "\"$g/docs/design.md\"" '["docs/design.md"]' '7'; do
+  printf '{"motifs":{"light_props":{"source":%s,"words":["lantern"],"units":["scenes/street.tscn"]}}}' "$src" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-no-source:light_props]" || fail "source $src accepted as a design doc, or crashed the census"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "source $src silenced the motif"
+done
+# malformed entries are flagged and ignored, never a crash
+for bad in '{"source":"docs/design.md","words":["lantern",7],"units":["scenes/street.tscn"]}' \
+           '{"source":"docs/design.md","words":["lantern"],"units":["scenes/street.tscn",{"a":1}]}' \
+           '{"source":"docs/design.md","words":["lantern",null],"units":["scenes/street.tscn"]}' \
+           '{"source":"docs/design.md","words":["lantern",""],"units":["scenes/street.tscn"]}' \
+           '"docs/design.md"' '["lantern"]' 'null'; do
+  printf '{"motifs":{"light_props":%s}}' "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-no-scope:light_props]" || fail "malformed declaration not flagged, or crashed the census: $bad"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "malformed declaration silenced the motif: $bad"
+done
+for bad in '{"motifs":["light_props"]}' '{"levels":{"glob":"rooms/*.txt"}}' '{"levels":["rooms/*.txt"]}' '{"levels":[{"legend":{"L":"light_props"}}]}' \
+           '{"levels":[{"glob":"rooms/*.txt","legend":["L"]}]}' '["light_props"]'; do
+  echo "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-malformed" || fail "malformed declaration file not flagged, or crashed the census: $bad"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "malformed declaration file silenced the motif: $bad"
+done
+# a file that isn't JSON, or says one key twice (the last would win in silence), is flagged, never a crash
+for bad in '' '{' '{"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props","L":"moons"}}]}' \
+           '{"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props"}}],"levels":[]}'; do
+  echo "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-malformed" || fail "unreadable declaration file not flagged, or crashed the census: $bad"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "unreadable declaration file silenced the motif: $bad"
+done
+# characters no path or terminal takes (NUL, a lone surrogate) and absurd nesting are refused like the rest
+for bad in '{"motifs":{"light_props":{"source":"x\u0000y","words":["lantern"],"units":["scenes/street.tscn"]}}}' \
+           '{"motifs":{"light_props":{"source":"\ud800","words":["lantern"],"units":["scenes/street.tscn"]}}}' \
+           '{"levels":[{"glob":"rooms/*.txt","legend":{"\ud800":"x"}}]}' "$(python3 -c 'print("[" * 100000)')"; do
+  printf '%s' "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" --md "$t/o.md" 2>&1)
+  echo "$out" | grep -q "AI-TELL FLAG \[declared-" || fail "odd characters or nesting not flagged, or crashed the census: $(printf '%.60s' "$bad")"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "odd characters or nesting silenced the motif: $(printf '%.60s' "$bad")"
+done
+# a legend maps one glyph to one known motif; a bad entry is flagged and the good one beside it still counts
+for bad in '"#":"light:props"' '"#":"light_props:x"' '"#":""' '"#":"lanterns"' '"#":7' '"#":null' '"#":["light_props"]' '"#":{"a":1}' \
+           '"LL":"light_props"' '"":"light_props"'; do
+  for legend in "$bad,\"L\":\"light_props\"" "\"L\":\"light_props\",$bad"; do
+    printf '{"levels":[{"glob":"rooms/*.txt","legend":{%s}}]}' "$legend" > "$g/ai_tells.declared.json"
+    out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+    echo "$out" | grep -qF "AI-TELL FLAG [declared-malformed:levels:0:" || fail "bad legend entry not flagged, or crashed the census: $bad"
+    echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:rooms/a.txt]" || fail "a bad legend entry hid the good one beside it: $legend"
+  done
+done
+# level globs that overlap add up, in either order: four placements stay four, not none and not eight
+mkdir -p "$g/halls"; printf '######\n#L..L#\n#.L..#\n#...L#\n#..#.#\n######\n' > "$g/halls/four.txt"
+one='{"glob":"halls/*.txt","legend":{"L":"light_props"}}'
+for two in '{"glob":"halls/*","legend":{}}' '{"glob":"halls/*"}' '{"glob":"halls/*","legend":{"#":"moons"}}' '{"glob":"halls/*","legend":{"L":"light_props"}}'; do
+  for specs in "$one,$two" "$two,$one"; do
+    printf '{"levels":[%s]}' "$specs" > "$g/ai_tells.declared.json"
+    out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+    echo "$out" | grep -F "AI-TELL FLAG [motif:light_props:halls/four.txt]" | grep -qF ": 4 light_props motif placements" || fail "overlapping level globs changed the placement count: $specs"
+    echo "$out" | grep -qF "level-conflict" && fail "compatible level globs called a conflict: $specs"
+  done
+done
+# two globs that give one glyph different motifs: flagged, and neither count is lost
+two='{"glob":"halls/*","legend":{"L":"moons"}}'
+for specs in "$one,$two" "$two,$one"; do
+  printf '{"levels":[%s]}' "$specs" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  for id in "level-conflict:halls/four.txt:L" "motif:light_props:halls/four.txt" "motif:moons:halls/four.txt"; do
+    echo "$out" | grep -qF "AI-TELL FLAG [$id]" || fail "conflicting level globs: no flag [$id]: $specs"
+  done
+done
+rm -r "$g/halls"
+# a level glob adds the grid checks, it never replaces a file's own
+printf '{"levels":[{"glob":"scenes/*","legend":{}},{"glob":"scripts/*","legend":{}},{"glob":"assets/*/*","legend":{}},{"glob":"rooms/*.txt","legend":{"L":"light_props"}}]}' > "$g/ai_tells.declared.json"
+out=$(python3 "$here/ai_tell_census.py" --root "$g")
+for id in "motif:light_props:scenes/street.tscn" "default-nodes:scenes/street.tscn" "prop-grid:scenes/street.tscn:1" "default-sky:scenes/street.tscn" \
+          "capsule:scripts/intro.gd" "prose:scripts/intro.gd:tapestry" "filler:scripts/intro.gd:lorem ipsum" \
+          "magenta:assets/art/wall_temp.png" "free-pack:assets/models/kenney_crate.glb" "motif:light_props:rooms/a.txt" "symmetric:rooms/a.txt"; do
+  echo "$out" | grep -qF "AI-TELL FLAG [$id]" || fail "a level glob hid [$id]"
+done
+
+# ---------- the pair from review: the player's lantern is the design, a room full of lamps is not ----------
+p="$t/pair"; mkdir -p "$p/scenes" "$p/scripts" "$p/assets/models" "$p/docs"
+echo "light is the clock" > "$p/docs/design.md"
+cat > "$p/scripts/player.gd" <<'EOF'
+extends Node
+func _ready():
+	$Hand.name = "Lantern"
+	show_hint("Raise the lantern")
+	show_hint("Hood the lantern")
+	show_hint("Your lantern gutters")
+	show_hint("Fill the lantern")
+	show_hint("The lantern is out")
+EOF
+cat > "$p/scenes/parlour.tscn" <<'EOF'
+[gd_scene format=3]
+[node name="Parlour" type="Node3D"]
+[node name="Lantern1" type="Node3D" parent="."]
+[node name="Lantern2" type="Node3D" parent="."]
+[node name="Lantern3" type="Node3D" parent="."]
+[node name="Lantern4" type="Node3D" parent="."]
+[node name="Lantern5" type="Node3D" parent="."]
+[node name="Lantern6" type="Node3D" parent="."]
+EOF
+pair_decl() { printf '{"motifs":{"light_props":{"source":"docs/design.md","words":["lantern"],"units":[%s]}}}' "$1" > "$p/ai_tells.declared.json"; }
+pair_run() { python3 "$here/ai_tell_census.py" --root "$p"; }
+rm -f "$p/ai_tells.declared.json"
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:scripts/player.gd]" || fail "pair fixture: undeclared player lantern should flag"
+pair_decl '"scripts/player.gd"'; out=$(pair_run)
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scripts/player.gd]" && fail "approved player lantern still flagged"
+echo "$out" | grep -q "scripts/player.gd.*light_props DECLARED 7" || fail "approved player lantern not shown as DECLARED on its own row"
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/parlour.tscn]" || fail "the player's lantern excused an unrelated room"
+# same file, other light props: the design covers the lantern, not a wall of candles
+python3 - "$p/scripts/player.gd" <<'EOF'
+import sys
+open(sys.argv[1], "a").write("".join('\tadd("candle_%d")\n' % i for i in range(6)))
+EOF
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:scripts/player.gd] M  scripts/player.gd: 6 light_props motif hits (7 more declared)" || fail "declared lantern excused undeclared candles in the same file"
+# art files share one unit, so each is declared by its own path
+for n in 1 2 3 4 5 6; do printf 'glTF....' > "$p/assets/models/lantern_$n.glb"; done
+pair_decl '"scripts/player.gd","assets/models/lantern_1.glb"'
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:(asset files)]" && fail "five undeclared lantern models flagged, threshold is six"
+printf 'glTF....' > "$p/assets/models/lantern_7.glb"
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:(asset files)]" || fail "declaring one lantern model excused the other six"
+# naming an art file in a declaration is not using it: it still counts as shipped and unused
+pair_run | grep -qF "D:unreferenced_art 7" || fail "a declaration made an unused model look used"
 
 # ---------- baseline: FLAG -> BASELINED, still printed, gate passes ----------
 python3 "$here/ai_tell_census.py" --root "$g" --write-baseline > /dev/null

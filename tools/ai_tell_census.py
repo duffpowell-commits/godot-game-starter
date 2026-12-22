@@ -18,10 +18,15 @@ tools/ai_tells.json (human list: docs/AI_TELLS.md):
   L  layouts       mirror-symmetric or row-duplicated level grids; tscn sibling grids of one prop.
 
 A game declares motifs that are its design (Lethemoor's lantern IS the oil clock) in
-ai_tells.declared.json at its root: {"motifs": {"light_props": {"source": "docs/design/x.md"}},
-"levels": [{"glob": "rooms/*.txt", "legend": {"L": "light_props"}}]}. Declared motifs are still
-counted and printed on every run, tagged DECLARED; they just don't raise a flag. A declaration whose
-source file doesn't exist is ignored and flagged.
+ai_tells.declared.json at its root: {"motifs": {"light_props": {"source": "docs/design/x.md",
+"words": ["lantern"], "units": ["scripts/player.gd"]}},
+"levels": [{"glob": "rooms/*.txt", "legend": {"L": "light_props"}}]}. A declaration covers only those
+words in those files (exact paths; an art or model file is named by its own path). Everything else in
+the class still counts toward a flag, so one approved lantern can't excuse a room full of lamps.
+Declared hits are still counted and printed on every run, tagged DECLARED. A declaration with no
+words, no units, a malformed entry, or a source that isn't a file in the repo is ignored and flagged.
+A level glob adds the grid checks to a file; it never replaces the file's own checks. Globs that overlap
+add their legends together; one glyph given two motifs is flagged and counts as both.
 
 Flags whose id is in AI_TELL_BASELINE.txt (one id per line) are printed as BASELINED, never hidden.
 Output ends with: "AI-TELL CENSUS: CLEAN ..." or "AI-TELL CENSUS: FLAGGED <n> new ...".
@@ -50,6 +55,7 @@ class Census:
         self.root, self.cfg = os.path.abspath(root), cfg
         self.word2motif = {w: m for m, ws in cfg["motifs"].items() for w in ws}
         self.units = defaultdict(lambda: Counter())   # unit -> Counter("M:light_props:path"...)
+        self.covered = defaultdict(lambda: Counter())  # unit -> Counter(motif): hits a declaration covers
         self.flags = []                               # (id, text)
         self.info = []
         self.declared, self.levels = self._declared()
@@ -91,10 +97,18 @@ class Census:
                     yield rel
 
     def flag(self, fid, text):
-        self.flags.append((fid, text))
+        self.flags.append((fid.replace("\n", "\\n"), text.replace("\n", "\\n")))   # one flag, one line
 
-    def motifs_in(self, s):
-        return [self.word2motif[t] for t in tokens(s) if t in self.word2motif]
+    def hits(self, unit, s, how, where=None):
+        """Count every motif word in s. `where` is the file a declaration must name (default: the unit)."""
+        for w in tokens(s):
+            m = self.word2motif.get(w)
+            if not m:
+                continue
+            self.units[unit]["M:%s:%s" % (m, how)] += 1
+            d = self.declared.get(m)
+            if d and w in d["words"] and (where or unit) in d["units"]:
+                self.covered[unit][m] += 1
 
     def read(self, rel):
         try:
@@ -106,29 +120,78 @@ class Census:
         path = os.path.join(self.root, "ai_tells.declared.json")
         if not os.path.exists(path):
             return {}, []
-        d = json.load(open(path))
-        ok = {}
-        for m, v in d.get("motifs", {}).items():
-            src = (v or {}).get("source", "")
-            if src and os.path.exists(os.path.join(self.root, src)):
-                ok[m] = src
+        dup = []
+
+        def pairs(kv):
+            seen = Counter(k for k, _ in kv)
+            dup.extend(k for k in seen if seen[k] > 1)
+            return dict(kv)
+        try:
+            d = json.load(open(path, encoding="utf-8"), object_pairs_hook=pairs)
+        except (OSError, ValueError, RecursionError) as e:
+            self.flag("declared-malformed:json", "D  ai_tells.declared.json can't be read as JSON (%s): ignored" % e)
+            return {}, []
+        for k in sorted(set(dup)):
+            self.flag("declared-malformed:duplicate:%s" % k, "D  ai_tells.declared.json: key %r appears twice in one object; only the last counts" % k)
+        if not isinstance(d, dict):
+            d = {"motifs": d}   # not the documented shape: falls through to the malformed flag below
+        motifs, specs = d.get("motifs", {}), d.get("levels", [])
+        if not isinstance(motifs, dict):
+            self.flag("declared-malformed:motifs", "D  ai_tells.declared.json: 'motifs' is not an object: ignored")
+            motifs = {}
+        if not isinstance(specs, list):
+            self.flag("declared-malformed:levels", "D  ai_tells.declared.json: 'levels' is not a list: ignored")
+            specs = []
+        ok, levels = {}, []
+        for m, v in motifs.items():
+            v = v if isinstance(v, dict) else {}
+            src = v.get("source", "")
+            scope = {k: v.get(k) for k in ("words", "units")}
+            if not all(isinstance(x, list) and x and all(isinstance(y, str) and y for y in x) for x in scope.values()):
+                self.flag("declared-no-scope:%s" % m,
+                          "D  motif '%s' declared without a list of words and a list of units: declaration ignored" % m)
+            elif self.is_repo_file(src):
+                ok[m] = {"source": src, "words": sorted(set(scope["words"])), "units": sorted(set(scope["units"]))}
             else:
                 self.flag("declared-no-source:%s" % m,
-                          "D  motif '%s' declared without an existing source doc (%r): declaration ignored" % (m, src))
-        return ok, d.get("levels", [])
+                          "D  motif '%s' declared without an existing source doc in this repo (%r): declaration ignored" % (m, src))
+        for i, spec in enumerate(specs):
+            if isinstance(spec, dict) and spec.get("glob") and isinstance(spec["glob"], str) and isinstance(spec.get("legend", {}), dict):
+                legend = {}
+                for ch, m in spec.get("legend", {}).items():
+                    if len(ch) == 1 and isinstance(m, str) and m in self.cfg["motifs"]:
+                        legend[ch] = m
+                    else:
+                        self.flag("declared-malformed:levels:%d:%s" % (i, ch),
+                                  "D  ai_tells.declared.json: level entry %d legend %r -> %r needs one character and a motif name from tools/ai_tells.json: ignored" % (i, ch, m))
+                levels.append({"glob": spec["glob"], "legend": legend})
+            else:
+                self.flag("declared-malformed:levels:%d" % i,
+                          "D  ai_tells.declared.json: level entry %d needs a glob string and a legend object: ignored" % i)
+        return ok, levels
+
+    def is_repo_file(self, src):
+        """A regular file inside the repo, by its path from the root. A folder, an absolute or outside path, or a
+        link out of the repo is no design doc."""
+        if not isinstance(src, str) or not src or os.path.isabs(src):
+            return False
+        root = os.path.realpath(self.root)
+        try:
+            p = os.path.realpath(os.path.join(root, src))
+        except ValueError:   # NUL or a character no file name can hold
+            return False
+        return p.startswith(root + os.sep) and os.path.isfile(p)
 
     # ---------- units ----------
     def scene(self, rel, text):
         u = self.units[rel]
         for p in RES_RE.findall(text):
-            for m in self.motifs_in(p.rsplit("/", 1)[-1]):
-                u["M:%s:path" % m] += 1
+            self.hits(rel, p.rsplit("/", 1)[-1], "path")
         nodes = NODE_RE.findall(text)
         defaults = 0
         sib = Counter()
         for name, typ, parent in nodes:
-            for m in self.motifs_in(name):
-                u["M:%s:node" % m] += 1
+            self.hits(rel, name, "node")
             if re.sub(r"\d+$", "", name) in self.cfg["default_node_names"] and re.sub(r"\d+$", "", name) == typ:
                 defaults += 1
         # sibling grid: same parent + same instanced scene, many copies
@@ -146,18 +209,15 @@ class Census:
     def script(self, rel, text):
         u = self.units[rel]
         for p in RES_RE.findall(text):
-            for m in self.motifs_in(p.rsplit("/", 1)[-1]):
-                u["M:%s:path" % m] += 1
+            self.hits(rel, p.rsplit("/", 1)[-1], "path")
         for n in NAME_ASSIGN_RE.findall(text):
-            for m in self.motifs_in(n):
-                u["M:%s:node" % m] += 1
+            self.hits(rel, n, "node")
         code = "\n".join(l.split("#", 1)[0] if not l.lstrip().startswith("##") else "" for l in text.splitlines())
         for a, b in STR_RE.findall(code):
             s = a or b
             if s.startswith("res://") or s.startswith("user://"):
                 continue
-            for m in self.motifs_in(s):
-                u["M:%s:%s" % (m, "text" if " " in s else "key")] += 1
+            self.hits(rel, s, "text" if " " in s else "key")
             if " " in s:   # player-facing-ish text only: identifiers and keys have no spaces
                 low = s.lower()
                 for ph in self.cfg["filler_text"]:
@@ -182,12 +242,16 @@ class Census:
             self.flag("capsule:%s" % rel, "D  %s: CapsuleMesh stand-in in a scene" % rel)
 
     def level(self, rel, text, legend):
+        """legend: glyph -> set of motifs, merged from every level glob that matches the file."""
         u = self.units[rel]
         grid = [l.rstrip("\n") for l in text.splitlines() if l.strip()]
         for row in grid:
             for ch in row:
-                if ch in legend:
-                    u["M:%s:placed" % legend[ch]] += 1
+                for m in legend.get(ch, ()):
+                    u["M:%s:placed" % m] += 1
+        for ch, ms in sorted(legend.items()):
+            if len(ms) > 1:
+                self.flag("level-conflict:%s:%s" % (rel, ch), "D  %s: level globs map %r to different motifs (%s): counted as each" % (rel, ch, ", ".join(sorted(ms))))
         if len(grid) >= 4:
             w = max(len(r) for r in grid)
             g = [r.ljust(w) for r in grid]
@@ -210,8 +274,7 @@ class Census:
         stem = name.rsplit(".", 1)[0]
         low = rel.lower()
         if low.endswith(IMG + MODEL):
-            for m in self.motifs_in(stem):
-                u["M:%s:file" % m] += 1
+            self.hits("(asset files)", stem, "file", rel)
             toks = tokens(stem)
             hit = [t for t in self.cfg["placeholder_names"] if t in toks]
             if hit:
@@ -297,6 +360,8 @@ class Census:
         files = self.project()
         self.refs, texts = set(), []
         for rel in files:
+            if rel == "ai_tells.declared.json":
+                continue   # naming a file in a declaration isn't using it
             if rel.lower().endswith((".tscn", ".tres", ".gd", ".godot", ".cfg", ".json")):
                 t = self.read(rel)
                 texts.append(t)
@@ -305,18 +370,21 @@ class Census:
         level_files = {}
         for spec in self.levels:
             for p in sorted(glob.glob(os.path.join(self.root, spec["glob"]))):
-                level_files[self.rel(p)] = spec.get("legend", {})
+                merged = level_files.setdefault(self.rel(p), defaultdict(set))   # overlapping globs add up
+                for ch, m in spec["legend"].items():
+                    merged[ch].add(m)
         for rel in files:
             low = rel.lower()
-            if rel in level_files:
-                self.level(rel, self.read(rel), level_files[rel])
-            elif low.endswith((".tscn", ".tres")):
+            if rel in level_files and not low.endswith(IMG + MODEL):
+                self.level(rel, self.read(rel), level_files[rel])   # on top of the file's own checks, never instead
+            if low.endswith((".tscn", ".tres")):
                 self.scene(rel, self.read(rel))
             elif low.endswith(".gd"):
                 self.script(rel, self.read(rel))
             else:
                 self.asset(rel)
-        # motif flags, per unit, undeclared only
+        # motif flags, per unit. Declared hits don't count toward them; level placements have no word, so
+        # a declaration never covers those.
         for unit, c in self.units.items():
             per = Counter()
             for k, n in c.items():
@@ -325,8 +393,10 @@ class Census:
                     per[(m, how == "placed")] += n
             for (m, placed), n in per.items():
                 at = self.cfg["motif_flag_at"]["per_level_placements" if placed else "per_unit"]
-                if n >= at and m not in self.declared:
-                    self.flag("motif:%s:%s" % (m, unit), "M  %s: %d %s motif %s" % (unit, n, m, "placements" if placed else "hits"))
+                ok = 0 if placed else self.covered[unit][m]
+                if n - ok >= at:
+                    self.flag("motif:%s:%s" % (m, unit), "M  %s: %d %s motif %s%s" % (
+                        unit, n - ok, m, "placements" if placed else "hits", " (%d more declared)" % ok if ok else ""))
         return self
 
     def totals(self):
@@ -350,7 +420,10 @@ def report(c, base, head=""):
     old = [(i, t) for i, t in c.flags if i in base]
     tot = c.totals()
     lines = [MARKER, "**AI-TELL census** for `%s`%s" % (os.path.basename(c.root), (" at `%s`" % head) if head else ""), ""]
-    lines.append("Motif totals (all units): " + (", ".join("%s %d%s" % (m, n, " DECLARED (%s)" % c.declared[m] if m in c.declared else "")
+    dec = Counter()
+    for per in c.covered.values():
+        dec.update(per)
+    lines.append("Motif totals (all units): " + (", ".join("%s %d%s" % (m, n, " (%d DECLARED, %s)" % (dec[m], c.declared[m]["source"]) if m in c.declared else "")
                                                   for m, n in tot.most_common()) or "none"))
     lines += ["", "| unit | motif hits (path/node/text/file/placed) | other counts |", "|---|---|---|"]
     for unit in sorted(c.units):
@@ -360,6 +433,7 @@ def report(c, base, head=""):
             if k.startswith("M:"):
                 _, m, how = k.split(":")
                 mot["%s/%s" % (m, how)] += n
+        mot.update({"%s DECLARED" % m: n for m, n in c.covered[unit].items()})
         other = ", ".join("%s %s" % (k, n) for k, n in sorted(cnt.items()) if not k.startswith("M:"))
         if mot or other:
             lines.append("| `%s` | %s | %s |" % (unit, ", ".join("%s %d" % kv for kv in sorted(mot.items())) or "-", other or "-"))
@@ -373,7 +447,8 @@ def report(c, base, head=""):
         lines.append("AI-TELL CENSUS: FLAGGED %d new, %d baselined, declared: %s" % (len(new), len(old), ",".join(sorted(c.declared)) or "none"))
     else:
         lines.append("AI-TELL CENSUS: CLEAN 0 new, %d baselined, declared: %s" % (len(old), ",".join(sorted(c.declared)) or "none"))
-    return "\n".join(lines), new
+    # a lone surrogate from a declaration can't be printed or written: show it escaped
+    return "\n".join(lines).encode("utf-8", "backslashreplace").decode("utf-8"), new
 
 
 def main(argv=None):

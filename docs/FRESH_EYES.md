@@ -17,9 +17,10 @@ every session checks the PR's combined status, not just the check runs.
    - House rules: `ui.gd` helpers for UI, `Subs.cue` for sounds, `UI.key()` + a shape cue for colours,
      focus-out/back-button handling in gameplay scenes, a PASS line in autoplay for new things.
    - Trust the diff, not the claim: tests and autoplay were actually run (CI logs), not just said.
-   - Rule lock (Nov 24): the head commit has a `rule-lock` status. Missing = block (the workflow was
-     deleted or crashed). If it passed on `duff-ok`, the label's events (`issues/<n>/events`) show it
-     was added after the last push, by a tap, with no agent message near it asking for or adding it.
+   - Rule lock: the head commit has a `rule-lock` status. Missing or failed = block (the workflow was
+     deleted, crashed, or the judge errored). If it says RULE CHANGE, list every rule file the diff
+     changes and what each change does, and check the PR body says why. (`duff-ok` label retired by
+     Duff Dec 17, 2026: rule changes ride on this review + CI + Torque's merge call.)
    - AI tells (Duff, Dec 18: "we avoid anything flagged as AI"; docs/AI_TELLS.md). Read the `ai-tell`
      census comment on the PR, then judge what it can't count, from the PR's renders/screenshots:
      a motif the builder reaches for by default (lanterns, candles, ravens, glowing runes, fog) even

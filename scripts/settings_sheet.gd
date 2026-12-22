@@ -20,6 +20,7 @@ static func open(parent: Node) -> VBoxContainer:
 	col.add_theme_constant_override("separation", UI.GAP)
 	scroll.add_child(col)
 
+	_slider(col, s, "MASTER VOLUME", "master", 0.0, 1.0)
 	_slider(col, s, "MUSIC", "music", 0.0, 1.0)
 	_toggle(col, s, "GAME MUSIC", "game_music")
 	_slider(col, s, "SOUND EFFECTS", "sfx", 0.0, 1.0)
