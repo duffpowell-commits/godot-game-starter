@@ -105,7 +105,7 @@ def main():
                                         args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader",
                                               "--ignore-gpu-blocklist", "--no-sandbox"])
             print("chromium: %s" % (exe or "playwright bundled"))
-            page = browser.new_page(viewport={"width": 540, "height": 960})
+            page = browser.new_page(viewport={"width": 960, "height": 540})
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             page.goto(url, wait_until="load", timeout=30000)

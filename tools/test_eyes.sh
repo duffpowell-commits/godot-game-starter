@@ -3,7 +3,7 @@
 # A tool that can't fail proves nothing (eval E4). Prints EYES TEST PASS at the end.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-run() { timeout 280 xvfb-run -a -s "-screen 0 1080x1920x24" node tools/eyes/eyes.mjs "$1" 2>&1; }
+run() { timeout 280 xvfb-run -a -s "-screen 0 1920x1080x24" node tools/eyes/eyes.mjs "$1" 2>&1; }
 fail() { echo "EYES TEST FAIL: $1"; exit 1; }
 
 rm -f docs/renders/eyes/game.png
