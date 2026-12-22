@@ -1,7 +1,7 @@
 #!/bin/sh
 # Self-test for tools/ai_tell_census.py: one fixture game full of AI tells must raise every flag
-# class, one clean fixture must come out CLEAN, a declaration must silence its motif (but still
-# print it), and a baseline must turn a FLAG into BASELINED without hiding it.
+# class, one clean fixture must come out CLEAN, a declaration must silence its named words in its named
+# files and nothing else (but still print them), and a baseline must turn a FLAG into BASELINED without hiding it.
 # Prints AI-TELL TEST PASS, or AI-TELL TEST FAIL: <what> (exit 1). Needs python3 + Pillow.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -79,16 +79,70 @@ echo "$out" | tail -1 | grep -q "^AI-TELL CENSUS: FLAGGED" || fail "tells fixtur
 # engine identifiers are not motifs: fog in a sentence counts as text, fog_density never does
 echo "$out" | grep -q "fog_density" && fail "identifier leaked into census"
 
-# ---------- declaration: silences the motif flag, keeps the count, needs a real source ----------
+# ---------- declaration: silences only the named words in the named files, keeps the count, needs a real source ----------
 mkdir -p "$g/docs"; echo "light is the clock" > "$g/docs/design.md"
-printf '{"motifs":{"light_props":{"source":"docs/design.md"}},"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props"}}]}' > "$g/ai_tells.declared.json"
+printf '{"motifs":{"light_props":{"source":"docs/design.md","words":["lantern"],"units":["scenes/street.tscn"]}},"levels":[{"glob":"rooms/*.txt","legend":{"L":"light_props"}}]}' > "$g/ai_tells.declared.json"
 out=$(python3 "$here/ai_tell_census.py" --root "$g")
-echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:" && fail "declared motif still flagged"
-echo "$out" | grep -q "light_props [0-9]* DECLARED (docs/design.md)" || fail "declared motif not printed with its count"
-printf '{"motifs":{"light_props":{"source":"docs/nope.md"}}}' > "$g/ai_tells.declared.json"
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" && fail "declared motif still flagged in its own unit"
+echo "$out" | grep -q "light_props [0-9]* (9 DECLARED, docs/design.md)" || fail "declared hits not printed with their count"
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:rooms/a.txt]" || fail "declaring one scene silenced a level full of lights"
+printf '{"motifs":{"light_props":{"source":"docs/nope.md","words":["lantern"],"units":["scenes/street.tscn"]}}}' > "$g/ai_tells.declared.json"
 out=$(python3 "$here/ai_tell_census.py" --root "$g")
 echo "$out" | grep -qF "AI-TELL FLAG [declared-no-source:light_props]" || fail "sourceless declaration not flagged"
 echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "sourceless declaration silenced the motif"
+# a declaration for the whole class (no words, no units) is what let one lantern excuse every room
+for scope in '' ',"words":["lantern"]' ',"units":["scenes/street.tscn"]' ',"words":[],"units":[]' ',"words":"lantern","units":"scenes/street.tscn"'; do
+  printf '{"motifs":{"light_props":{"source":"docs/design.md"%s}}}' "$scope" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g")
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-no-scope:light_props]" || fail "declaration without words and units not flagged ($scope)"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "declaration without words and units silenced the motif ($scope)"
+done
+
+# ---------- the pair from review: the player's lantern is the design, a room full of lamps is not ----------
+p="$t/pair"; mkdir -p "$p/scenes" "$p/scripts" "$p/assets/models" "$p/docs"
+echo "light is the clock" > "$p/docs/design.md"
+cat > "$p/scripts/player.gd" <<'EOF'
+extends Node
+func _ready():
+	$Hand.name = "Lantern"
+	show_hint("Raise the lantern")
+	show_hint("Hood the lantern")
+	show_hint("Your lantern gutters")
+	show_hint("Fill the lantern")
+	show_hint("The lantern is out")
+EOF
+cat > "$p/scenes/parlour.tscn" <<'EOF'
+[gd_scene format=3]
+[node name="Parlour" type="Node3D"]
+[node name="Lantern1" type="Node3D" parent="."]
+[node name="Lantern2" type="Node3D" parent="."]
+[node name="Lantern3" type="Node3D" parent="."]
+[node name="Lantern4" type="Node3D" parent="."]
+[node name="Lantern5" type="Node3D" parent="."]
+[node name="Lantern6" type="Node3D" parent="."]
+EOF
+pair_decl() { printf '{"motifs":{"light_props":{"source":"docs/design.md","words":["lantern"],"units":[%s]}}}' "$1" > "$p/ai_tells.declared.json"; }
+pair_run() { python3 "$here/ai_tell_census.py" --root "$p"; }
+rm -f "$p/ai_tells.declared.json"
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:scripts/player.gd]" || fail "pair fixture: undeclared player lantern should flag"
+pair_decl '"scripts/player.gd"'; out=$(pair_run)
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scripts/player.gd]" && fail "approved player lantern still flagged"
+echo "$out" | grep -q "scripts/player.gd.*light_props DECLARED 7" || fail "approved player lantern not shown as DECLARED on its own row"
+echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/parlour.tscn]" || fail "the player's lantern excused an unrelated room"
+# same file, other light props: the design covers the lantern, not a wall of candles
+python3 - "$p/scripts/player.gd" <<'EOF'
+import sys
+open(sys.argv[1], "a").write("".join('\tadd("candle_%d")\n' % i for i in range(6)))
+EOF
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:scripts/player.gd] M  scripts/player.gd: 6 light_props motif hits (7 more declared)" || fail "declared lantern excused undeclared candles in the same file"
+# art files share one unit, so each is declared by its own path
+for n in 1 2 3 4 5 6; do printf 'glTF....' > "$p/assets/models/lantern_$n.glb"; done
+pair_decl '"scripts/player.gd","assets/models/lantern_1.glb"'
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:(asset files)]" && fail "five undeclared lantern models flagged, threshold is six"
+printf 'glTF....' > "$p/assets/models/lantern_7.glb"
+pair_run | grep -qF "AI-TELL FLAG [motif:light_props:(asset files)]" || fail "declaring one lantern model excused the other six"
+# naming an art file in a declaration is not using it: it still counts as shipped and unused
+pair_run | grep -qF "D:unreferenced_art 7" || fail "a declaration made an unused model look used"
 
 # ---------- baseline: FLAG -> BASELINED, still printed, gate passes ----------
 python3 "$here/ai_tell_census.py" --root "$g" --write-baseline > /dev/null
