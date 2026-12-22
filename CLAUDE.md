@@ -17,8 +17,8 @@ Catch-up log: docs/DECISIONS.md.
   copy them into the game repos (list at the bottom of AGENTS.md).
 - What Milestone 0 built (items 1-19, Nov 19-21): `docs/MILESTONE0.md`. Queue: QUEUE.md. Progress: tasks/todo.md.
 - Latest build: Releases -> `dev` -> `<repo>.apk`, rebuilt on every push to main.
-- Waiting on Duff: tick Settings -> Template repository; make the keystone (docs/SIGNING.md). Until
-  then CI signs with a throwaway key and warns.
+- Waiting on Duff: tick Settings -> Template repository.
+- Android builds fail if CI cannot unlock the keystone with `KEYSTONE_PASS` (docs/SIGNING.md).
 - Nov 21: live tuning sliders (DEV MENU -> TUNE), push-guard hooks, fresh-eyes review gate.
 - Nov 21 (Grok): Git pre-push hook for every agent (`.githooks/pre-push`, same rules as guard.py);
   rules moved into AGENTS.md, which this file imports.
@@ -29,7 +29,7 @@ Catch-up log: docs/DECISIONS.md.
   screenshot and query the live scene tree (godot-mcp-runtime 4.0.1, pinned). Proven on Rush.
   Not yet copied into the game repos.
 - Dec 15, 2026: Moved the starter and CI to Godot 4.8 (PR #32).
-- Nov 25: Godot 4.7.x only (Duff). CI fails if the engine or `config/features` drifts off 4.7.
+  CI requires Godot 4.8 and `config/features` pinned to 4.8.
 - Next: start a game from this template (docs/NEW_GAME.md); Milestone 1 = the game's core loop.
 
 ## Claude-only notes

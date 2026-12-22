@@ -11,6 +11,7 @@
      (`com.duffpowell.godotgamestarter`, kept because it already shipped), and CI fails a game that
      still declares it. A game whose package already shipped under another name keeps that name in
      `GAME_PACKAGE`. Check: `python3 tools/check_package.py` -> `PACKAGE CHECK PASS`.
+   - Replace the starter icon with the game icon and set `config/icon` in project.godot.
    - The coding AI then sets `package/unique_name` in export_presets.cfg to that package.
 2. In the new repo add the `KEYSTONE_PASS` secret, same passphrase as every game (docs/SIGNING.md).
 3. Tell your coding AI (Claude or Grok): "read AGENTS.md and set up <game>". It renames `config/name` in

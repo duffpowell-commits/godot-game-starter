@@ -10,6 +10,7 @@ const TEXT_SCALES := [0.85, 1.0, 1.2, 1.4]
 const TEXT_NAMES := ["SMALL", "NORMAL", "LARGE", "HUGE"]
 
 const DEFAULTS := {
+	"master": 1.0,         # 0..1 linear, Master bus
 	"music": 0.8,          # 0..1 linear, Music bus
 	"sfx": 0.9,            # 0..1 linear, SFX bus
 	"vibration": true,
@@ -81,6 +82,7 @@ func reset_for_tests() -> void:
 
 
 func apply_all() -> void:
+	_set_bus("Master", float(get_value("master")))
 	_set_bus("Music", float(get_value("music")) if get_value("game_music") else 0.0)
 	_set_bus("SFX", float(get_value("sfx")))
 	var g := float(get_value("gamma"))
