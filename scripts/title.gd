@@ -24,6 +24,7 @@ func _on_setting(key: String) -> void:
 func _build() -> void:
 	for c in get_children():
 		if not c.is_in_group("sheet"):
+			remove_child(c)                # now, so the rebuilt parts keep their names
 			c.queue_free()
 	theme = UI.theme()
 	var bg := ColorRect.new()

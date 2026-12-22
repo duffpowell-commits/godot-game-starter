@@ -41,10 +41,10 @@ static func open(parent: Node) -> VBoxContainer:
 	text_b.name = "text_size"
 	text_b.pressed.connect(func():
 		s.set_value("text_size", (int(s.get_value("text_size")) + 1) % s.TEXT_SCALES.size())
-		_reopen(box, parent))
+		_reopen(box, parent, "text_size"))
 	col.add_child(text_b)
 	_toggle(col, s, "SUBTITLES", "subtitles")
-	_toggle(col, s, "HIGH CONTRAST", "high_contrast", func(): _reopen(box, parent))
+	_toggle(col, s, "HIGH CONTRAST", "high_contrast", func(): _reopen(box, parent, "high_contrast"))
 	_toggle(col, s, "COLORBLIND COLORS", "colorblind")
 	_toggle(col, s, "LEFT-HANDED CONTROLS", "left_handed")
 	_toggle(col, s, "INVERT LOOK", "invert_y")
@@ -70,9 +70,26 @@ static func _open_credits(parent: Node) -> void:
 	box.add_child(UI.button("DONE", func(): UI.close_sheet(box)))
 
 
-static func _reopen(box: VBoxContainer, parent: Node) -> void:
+## Rebuild the sheet in its new look, still showing the row that was tapped (`key`), so you can tap it again.
+static func _reopen(box: VBoxContainer, parent: Node, key: String) -> void:
+	var was := _row(box, key)
+	var y := was.global_position.y if was != null else 0.0
 	UI.close_sheet(box)
-	open(parent)
+	var fresh := open(parent)
+	for i in 3:                            # wrapped names settle their height over a few frames
+		await parent.get_tree().process_frame
+		if not is_instance_valid(fresh):
+			return
+		var row := _row(fresh, key)
+		var list := fresh.find_child("List", true, false) as ScrollContainer
+		if row == null or list == null:
+			return
+		list.scroll_vertical += int(row.global_position.y - y)
+		list.ensure_control_visible(row)
+
+
+static func _row(box: Node, key: String) -> Control:
+	return box.find_child(key, true, false) as Control
 
 
 static func _toggle(col: Control, s: Node, title: String, key: String, after: Callable = Callable()) -> void:
@@ -113,7 +130,7 @@ static func open_controls(parent: Node) -> VBoxContainer:
 	var grid := UI.columns()
 	box.add_child(grid)
 	for a in c.ACTIONS:
-		var b := UI.button(c.ACTIONS[a] + ": " + c.describe(a), Callable(), 64)
+		var b := UI.button(c.ACTIONS[a] + ": " + c.describe(a))
 		b.name = a
 		b.pressed.connect(func():
 			hint.text = "Press a key or button for " + c.ACTIONS[a]

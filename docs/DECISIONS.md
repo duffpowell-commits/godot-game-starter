@@ -18,12 +18,17 @@ Wars only turned when the phone's auto-rotate was on. Until now this template wa
 - Orb Catch: falling speed is a share of the screen's height, so a shorter screen isn't harder.
 - Buttons pass drags on to their list. A finger drag that started on a button used to do nothing (seen failing:
   "list moved 0"), and a wide screen scrolls more than an upright one.
+- Changing the text size or the contrast rebuilds Settings with the row you tapped still under your thumb.
 - Checks: `tools/check_orientation.py` (project settings through the repo doctor; the finished APK with `--apk`),
   `test_wide_screens_fit` (13 screens, 3 phone shapes, normal and biggest text, both hands), `test_opens_sideways`,
-  `WIDE PASS`, `THUMB SCROLL PASS`.
+  `WIDE PASS`, `THUMB SCROLL PASS`, `PLACE PASS`, `SHEET TOUCH PASS`.
+- Vig's review of the first version (0ff6416) found that the APK check looked at whichever activities carried an
+  orientation, so a launch screen with none passed beside a sideways helper. It now follows every launch entry,
+  through its alias, to the activity that opens. Godot 4.8 starts through an alias, so this is the normal path.
 - The build clip is 16:9 now. TikTok, Shorts and Reels want 9:16, so a vertical cut is its own job.
 
-**Upright games**: only on Duff's word, quoted in `GAME_ORIENTATION` and in the scope doc (docs/NEW_GAME.md).
+**Upright games**: only on Duff's word in the game's scope doc, confirmed by somebody other than the builder.
+`GAME_ORIENTATION` records where both are; it isn't the permission (docs/NEW_GAME.md).
 **Not changed**: no game repo. Which of the upright games convert is Duff's call.
 
 ## 2026-12-18: duff-ok label retired

@@ -104,6 +104,11 @@ static func open(parent: Node, defaults: Dictionary, on_close: Callable) -> Cont
 	panel.anchor_right = 0.46 if left else 1.0
 	panel.anchor_top = 0.0
 	panel.anchor_bottom = 1.0
+	var view := parent.get_viewport().get_visible_rect().size
+	if view.y > view.x:                    # an upright game: the bottom half instead
+		panel.anchor_left = 0.0
+		panel.anchor_right = 1.0
+		panel.anchor_top = 0.55
 	root.add_child(panel)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 8)

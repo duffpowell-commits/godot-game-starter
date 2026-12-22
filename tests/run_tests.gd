@@ -361,9 +361,9 @@ func test_audio_prefers_real_clips() -> void:
 
 
 ## Widescreen (Duff, Dec 22 2026: "unless specified our games will be made widescreen as a standard").
-## Every starter screen fits a wide phone: each button is on screen, or in a list that scrolls to it,
-## and no two overlap. Checked at 16:9, at Duff's phone shape and at iPhone 11's, with normal and with
-## the biggest text. Add your game's screens to `screens`.
+## Every starter screen fits a wide phone: each button is thumb-sized, on screen or whole after scrolling
+## to it, and no two overlap. Checked at 16:9, 19.5:9 (Duff's phone, iPhone 11) and 20:9, with normal and
+## with the biggest text, for both hands. Add your game's screens to `screens`.
 func test_wide_screens_fit() -> void:
 	var s: Node = root.get_node("Settings")
 	var save: Node = root.get_node("Save")
@@ -396,7 +396,11 @@ func test_wide_screens_fit() -> void:
 		"tune": func(v): preload("res://scripts/tune_panel.gd").open(v, {}, func(): pass),
 		"action buttons": func(v): v.add_child(load("res://scenes/character_test.tscn").instantiate()),
 	}
-	for size: Vector2i in [Vector2i(960, 540), Vector2i(1170, 540), Vector2i(1168, 540)]:
+	# A game on record as upright (GAME_ORIENTATION) is held to the same test at upright phone sizes.
+	var sizes := [Vector2i(960, 540), Vector2i(1170, 540), Vector2i(1200, 540)]
+	if _upright():
+		sizes = sizes.map(func(z): return Vector2i(z.y, z.x))
+	for size: Vector2i in sizes:
 		for text: int in [1, s.TEXT_SCALES.size() - 1]:
 			for hand: bool in [false, true]:
 				s.values["text_size"] = text
@@ -409,7 +413,7 @@ func test_wide_screens_fit() -> void:
 					screens[name].call(v)
 					for i in 4:
 						await process_frame
-					_check_wide(v, "%s at %dx%d, text %d%s" % [name, size.x, size.y, text, ", left-handed" if hand else ""])
+					await _check_fits(v, "%s at %dx%d, text %d%s" % [name, size.x, size.y, text, ", left-handed" if hand else ""])
 					v.free()
 	save.clear()
 	save.path = "user://run.json"
@@ -417,7 +421,12 @@ func test_wide_screens_fit() -> void:
 	root.get_node("Audio").missing.clear()
 
 
-func _check_wide(v: SubViewport, where: String) -> void:
+## The one place the tests learn the game's shape: tools/check_orientation.py judges the record itself.
+func _upright() -> bool:
+	return FileAccess.get_file_as_string("res://GAME_ORIENTATION").strip_edges().to_lower().begins_with("upright")
+
+
+func _check_fits(v: SubViewport, where: String) -> void:
 	var screen := Rect2(Vector2.ZERO, v.size)
 	var sheets := v.find_children("*", "Control", true, false).filter(func(c): return c.is_in_group("sheet"))
 	var top: Node = sheets[-1] if sheets.size() > 0 else v      # a sheet covers what's under it
@@ -425,8 +434,8 @@ func _check_wide(v: SubViewport, where: String) -> void:
 	for b: Button in top.find_children("*", "Button", true, false):
 		if not b.is_visible_in_tree():
 			continue
-		var r := b.get_global_rect()
-		check(r.size.y >= UI.MIN_TOUCH - 8, "%s: %s is thumb-sized (%d tall)" % [where, b.text, r.size.y])
+		check(b.size.y >= UI.MIN_TOUCH, "%s: %s is thumb-sized (%d tall)" % [where, b.text, b.size.y])
+		# Reachable: scroll every list that holds it, inside out, then it's whole and on screen.
 		var lists: Array = []
 		var p := b.get_parent()
 		while p != null and p != v:
@@ -434,20 +443,30 @@ func _check_wide(v: SubViewport, where: String) -> void:
 				lists.append(p)
 			p = p.get_parent()
 		for l: ScrollContainer in lists:
+			l.ensure_control_visible(b)
+		if lists.size() > 0:
+			await process_frame
+		var r := b.get_global_rect()
+		check(screen.encloses(r), "%s: %s can be brought on screen %s" % [where, b.text, r])
+		for l: ScrollContainer in lists:
 			check(screen.encloses(l.get_global_rect()), "%s: the list holding %s is on screen %s" % [where, b.text, l.get_global_rect()])
-			check(r.position.x >= l.get_global_rect().position.x - 1 and r.end.x <= l.get_global_rect().end.x + 1,
-				"%s: %s isn't cut off at the side" % [where, b.text])
-		if lists.is_empty():
-			check(screen.encloses(r), "%s: %s is on screen %s" % [where, b.text, r])
+			check(l.get_global_rect().grow(1).encloses(r), "%s: %s isn't cut off by its list %s" % [where, b.text, r])
+		# Overlaps, measured where scrolling can't fool it: against the innermost list's own content.
+		var home: Vector2 = (lists[0] as Control).get_child(0).global_position if lists.size() > 0 else Vector2.ZERO
+		var at := Rect2(r.position - home, r.size)
 		for o: Array in seen:
-			check(not r.grow(-1).intersects(o[1]), "%s: %s and %s don't overlap" % [where, b.text, o[0]])
-		seen.append([b.text, r])
+			if o[2] == (lists[0] if lists.size() > 0 else null):
+				check(not at.grow(-1).intersects(o[1]), "%s: %s and %s don't overlap" % [where, b.text, o[0]])
+		seen.append([b.text, at, lists[0] if lists.size() > 0 else null])
 	check(seen.size() > 0, where + " has buttons")
 
 
 ## The settings that make a phone open sideways. tools/check_orientation.py holds the same line in CI,
 ## and with --apk it reads the finished APK.
 func test_opens_sideways() -> void:
+	if _upright():
+		print("  upright on record: tools/check_orientation.py checks the record and the settings")
+		return
 	check(ProjectSettings.get_setting("display/window/handheld/orientation", 0) == DisplayServer.SCREEN_SENSOR_LANDSCAPE,
 		"sensor landscape: sideways with auto-rotate off, both ways round")
 	var w: int = ProjectSettings.get_setting("display/window/size/viewport_width")

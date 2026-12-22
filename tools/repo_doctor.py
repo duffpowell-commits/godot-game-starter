@@ -21,8 +21,8 @@ Fails on:
   naming     signing/ doesn't hold the shared names keystone.keystore.enc + keystone.sha256 +
              unlock.sh, holds another key/pin file, or build.yml doesn't run signing/unlock.sh with
              secrets.KEYSTONE_PASS, or unlock.sh doesn't point at the shared names
-  screen     the project isn't set up widescreen, and no GAME_ORIENTATION file quotes Duff asking for
-             an upright game (tools/check_orientation.py)
+  screen     the project isn't set up widescreen, and no whole GAME_ORIENTATION record says Duff
+             made this one upright (tools/check_orientation.py)
   fail-open  unlock.sh can exit 0 without KEYSTONE_PASS (same probe as tools/check_signing.py)
 """
 import argparse, hashlib, io, os, re, sys
@@ -112,7 +112,7 @@ def main():
 
     # widescreen unless Duff said otherwise
     if project is not None:
-        for p in check_orientation.project_problems(root):
+        for p in check_orientation.project_problems(root, repo):
             bad("screen", p)
 
     # export presets
