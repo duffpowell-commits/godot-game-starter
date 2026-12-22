@@ -17,7 +17,8 @@ import re, subprocess, sys
 
 LOCKED_FILES = re.compile(
     r"^(AGENTS\.md|GROK_STANDARDS\.md|standards/.*|\.claude/.*|\.githooks/.*|docs/FRESH_EYES\.md"
-    r"|\.github/workflows/(fresh_eyes|rule_lock)\.yml|tools/(rule_lock\.py|test_rule_lock\.sh|test_push_guard\.sh))$")
+    r"|\.github/workflows/(fresh_eyes|rule_lock|ai_tells)\.yml|tools/(rule_lock\.py|test_rule_lock\.sh|test_push_guard\.sh|ai_tell_census\.py|test_ai_tells\.sh)"
+    r"|AI_TELL_BASELINE\.txt|ai_tells\.declared\.json|tools/ai_tells\.json)$")
 LOCKED_HEADING = re.compile(r"rule|guard|signing|claude-only", re.I)
 
 

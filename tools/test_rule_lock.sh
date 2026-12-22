@@ -24,6 +24,11 @@ echo "x" > AGENTS.md; git add AGENTS.md; git commit -qm agents; expect 1 "AGENTS
 git mv standards/00-core.md docs-old.md; git commit -qm move; expect 1 "moving a file out of standards/ is locked"
 sed -i '1i @EXTRA_RULES.md' CLAUDE.md; git commit -qam imp; expect 1 "CLAUDE.md top (@imports) is locked"
 printf '\n## Hard rules\n- second\n' >> CLAUDE.md; git commit -qam dup; expect 1 "a repeated rules heading is locked too"
+echo "x" > AI_TELL_BASELINE.txt; git add -A; git commit -qm bl; expect 1 "AI-tell baseline is locked (Dec 18)"
+echo "{}" > ai_tells.declared.json; git add -A; git commit -qm dec; expect 1 "AI-tell declarations are locked"
+mkdir -p tools; echo "{}" > tools/ai_tells.json; git add -A; git commit -qm words; expect 1 "AI-tell word list is locked"
+mkdir -p tools; echo "#" > tools/ai_tell_census.py; git add -A; git commit -qm census; expect 1 "AI-tell census script is locked"
+mkdir -p docs; echo "x" > docs/AI_TELLS.md; git add -A; git commit -qm doc; expect 0 "AI-tell list doc is free (the JSON is the source)"
 OUT=$(python3 "$SRC/tools/rule_lock.py" deadbeef HEAD 2>/dev/null); RC=$?
 if [ "$RC" = 2 ]; then echo "PASS a bad base fails closed (exit 2)"; else echo "FAIL a bad base fails closed (exit $RC)"; FAILS=$((FAILS+1)); fi
 git checkout -q -b side; echo "code" >> scripts/game.gd; git commit -qam side

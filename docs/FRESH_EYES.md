@@ -24,6 +24,16 @@ every session checks the PR's combined status, not just the check runs.
      deleted, crashed, or the judge errored). If it says RULE CHANGE, list every rule file the diff
      changes and what each change does, and check the PR body says why. (`duff-ok` label retired by
      Duff Dec 17, 2026: rule changes ride on this review + CI + Torque's merge call.)
+   - AI tells (Duff, Dec 18: "we avoid anything flagged as AI"; docs/AI_TELLS.md). Read the `ai-tell`
+     census comment on the PR, then judge what it can't count, from the PR's renders/screenshots:
+     a motif the builder reaches for by default (lanterns, candles, ravens, glowing runes, fog) even
+     when each count is under the threshold; art drifting toward the generic AI look (glossy fantasy
+     sheen, same-y faces, mushy detail, text-like scribbles, extra fingers) or away from the game's
+     style bible; stock phrasing in player text the word list missed; layouts or props copy-pasted in
+     a grid. Any new line in `AI_TELL_BASELINE.txt` or `ai_tells.declared.json` is named in the review,
+     with whether Duff OKed it. Each tell found: file:line or screenshot, and the verdict says
+     `AI-TELL: <n> flags` with the census attached, so Duff sees it. A tell is blocking unless Duff
+     already accepted it on record.
 3. Blocking findings: fix them, push, and review again (new commit = new review).
 4. No blockers: post a PR review (event COMMENT) on the head commit whose body starts with
    `FRESH-EYES REVIEW: PASS <short sha>`, then the non-blocking notes, then the Claude Code footer.
