@@ -1,11 +1,12 @@
 # Testing: the bot and the rule tests
 
 - **Autoplay bot** plays the whole game with real taps, saves screenshots to `docs/renders/`, prints
-  one `PASS` line per check, and records the 15 s wide gameplay clip. CI fails on any `FAIL`.
+  one `PASS` line per check, and records the 15 s gameplay clip, wide unless the game is on record as upright. CI fails on any `FAIL`.
   **Every new feature adds a PASS line.**
 - **Rule tests** (`tests/run_tests.gd`): one `test_*` function per rule.
-- **Widescreen**: add every new screen to `test_wide_screens_fit`. A desktop window or a browser takes any
-  shape, so it never proves a phone opens sideways; `tools/check_orientation.py --apk` reads the APK.
+- **Widescreen**: add every new screen to `test_wide_screens_fit`; for a game on record as upright
+  (`GAME_ORIENTATION`, 00-core.md) it measures upright phone sizes instead. A desktop window or a browser
+  takes any shape, so it never proves how a phone opens the game; `tools/check_orientation.py --apk` reads the APK.
 - **A new test only counts once you've seen it fail** (break the code, watch it go red, restore).
 - Bot checks use real time, not frame counts: CI machines are slow.
 - Before every push: `tools/test.sh` (runs `test_cmd` from `.claude/hooks/guard.cfg`: parse check +
