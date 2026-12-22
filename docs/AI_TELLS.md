@@ -8,7 +8,7 @@ Two halves:
   `tools/ai_tells.json`, self-test `tools/test_ai_tells.sh`, CI `.github/workflows/ai_tells.yml`.
   Numbers per unit, posted on every PR. Any flag not in `AI_TELL_BASELINE.txt` fails the `ai-tell` check.
 - **Charter (judgement):** what a census can't see. It's a reviewer checklist item for the fresh-eyes
-  charter (`docs/FRESH_EYES.md`, a rule-locked file, so it goes in its own PR with Duff's `duff-ok`).
+  charter (`docs/FRESH_EYES.md`, a rule-locked file, so it goes in its own PR).
 
 A "unit" is each `.tscn`/`.tres`, each `.gd` (most of our games build scenes in code, so the script is
 the scene), each declared level file, plus `(asset files)` and `project.godot`. Only shipped paths
@@ -60,8 +60,10 @@ of lanterns, or candles in the same file as the approved lantern, still flags. L
 carry no word, so a declaration never covers them: a level that means to hold 4 or more goes through the
 baseline, where Duff sees it.
 
-A declaration without `words` and `units`, or whose source file doesn't exist, is ignored and flagged
-(`declared-no-scope`, `declared-no-source`). Declaring a motif is a design call, so it's Duff's: agents
+A declaration without `words` and `units`, or whose `source` isn't a file in this repo (a folder or an
+outside path doesn't count), is ignored and flagged (`declared-no-scope`, `declared-no-source`). So is any
+malformed entry (`declared-malformed`). A `levels` glob adds the grid checks to the files it matches; a scene
+or script it matches still gets every other check. Declaring a motif is a design call, so it's Duff's: agents
 propose it in a PR, they don't decide it.
 
 ## Baseline

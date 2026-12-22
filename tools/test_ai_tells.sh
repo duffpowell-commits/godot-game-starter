@@ -98,6 +98,41 @@ for scope in '' ',"words":["lantern"]' ',"units":["scenes/street.tscn"]' ',"word
   echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "declaration without words and units silenced the motif ($scope)"
 done
 
+# the source has to be a file in this repo: a folder, a missing string or a path that leaves the repo is no design doc
+echo "not ours" > "$t/outside.md"; ln -s "$t/outside.md" "$g/docs/link.md"
+for src in '"."' '"docs"' '"docs/"' '"../outside.md"' "\"$t/outside.md\"" '"docs/link.md"' '["docs/design.md"]' '7'; do
+  printf '{"motifs":{"light_props":{"source":%s,"words":["lantern"],"units":["scenes/street.tscn"]}}}' "$src" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-no-source:light_props]" || fail "source $src accepted as a design doc, or crashed the census"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "source $src silenced the motif"
+done
+# malformed entries are flagged and ignored, never a crash
+for bad in '{"source":"docs/design.md","words":["lantern",7],"units":["scenes/street.tscn"]}' \
+           '{"source":"docs/design.md","words":["lantern"],"units":["scenes/street.tscn",{"a":1}]}' \
+           '{"source":"docs/design.md","words":["lantern",null],"units":["scenes/street.tscn"]}' \
+           '{"source":"docs/design.md","words":["lantern",""],"units":["scenes/street.tscn"]}' \
+           '"docs/design.md"' '["lantern"]' 'null'; do
+  printf '{"motifs":{"light_props":%s}}' "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-no-scope:light_props]" || fail "malformed declaration not flagged, or crashed the census: $bad"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "malformed declaration silenced the motif: $bad"
+done
+for bad in '{"motifs":["light_props"]}' '{"levels":{"glob":"rooms/*.txt"}}' '{"levels":["rooms/*.txt"]}' '{"levels":[{"legend":{"L":"light_props"}}]}' \
+           '{"levels":[{"glob":"rooms/*.txt","legend":["L"]}]}' '["light_props"]'; do
+  echo "$bad" > "$g/ai_tells.declared.json"
+  out=$(python3 "$here/ai_tell_census.py" --root "$g" 2>&1)
+  echo "$out" | grep -qF "AI-TELL FLAG [declared-malformed" || fail "malformed declaration file not flagged, or crashed the census: $bad"
+  echo "$out" | grep -qF "AI-TELL FLAG [motif:light_props:scenes/street.tscn]" || fail "malformed declaration file silenced the motif: $bad"
+done
+# a level glob adds the grid checks, it never replaces a file's own
+printf '{"levels":[{"glob":"scenes/*","legend":{}},{"glob":"scripts/*","legend":{}},{"glob":"assets/*/*","legend":{}},{"glob":"rooms/*.txt","legend":{"L":"light_props"}}]}' > "$g/ai_tells.declared.json"
+out=$(python3 "$here/ai_tell_census.py" --root "$g")
+for id in "motif:light_props:scenes/street.tscn" "default-nodes:scenes/street.tscn" "prop-grid:scenes/street.tscn:1" "default-sky:scenes/street.tscn" \
+          "capsule:scripts/intro.gd" "prose:scripts/intro.gd:tapestry" "filler:scripts/intro.gd:lorem ipsum" \
+          "magenta:assets/art/wall_temp.png" "free-pack:assets/models/kenney_crate.glb" "motif:light_props:rooms/a.txt" "symmetric:rooms/a.txt"; do
+  echo "$out" | grep -qF "AI-TELL FLAG [$id]" || fail "a level glob hid [$id]"
+done
+
 # ---------- the pair from review: the player's lantern is the design, a room full of lamps is not ----------
 p="$t/pair"; mkdir -p "$p/scenes" "$p/scripts" "$p/assets/models" "$p/docs"
 echo "light is the clock" > "$p/docs/design.md"

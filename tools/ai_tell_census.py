@@ -24,7 +24,8 @@ ai_tells.declared.json at its root: {"motifs": {"light_props": {"source": "docs/
 words in those files (exact paths; an art or model file is named by its own path). Everything else in
 the class still counts toward a flag, so one approved lantern can't excuse a room full of lamps.
 Declared hits are still counted and printed on every run, tagged DECLARED. A declaration with no
-words, no units, or a source file that doesn't exist is ignored and flagged.
+words, no units, a malformed entry, or a source that isn't a file in the repo is ignored and flagged.
+A level glob adds the grid checks to a file; it never replaces the file's own checks.
 
 Flags whose id is in AI_TELL_BASELINE.txt (one id per line) are printed as BASELINED, never hidden.
 Output ends with: "AI-TELL CENSUS: CLEAN ..." or "AI-TELL CENSUS: FLAGGED <n> new ...".
@@ -119,20 +120,43 @@ class Census:
         if not os.path.exists(path):
             return {}, []
         d = json.load(open(path))
-        ok = {}
-        for m, v in d.get("motifs", {}).items():
-            v = v or {}
+        if not isinstance(d, dict):
+            d = {"motifs": d}   # not the documented shape: falls through to the malformed flag below
+        motifs, specs = d.get("motifs", {}), d.get("levels", [])
+        if not isinstance(motifs, dict):
+            self.flag("declared-malformed:motifs", "D  ai_tells.declared.json: 'motifs' is not an object: ignored")
+            motifs = {}
+        if not isinstance(specs, list):
+            self.flag("declared-malformed:levels", "D  ai_tells.declared.json: 'levels' is not a list: ignored")
+            specs = []
+        ok, levels = {}, []
+        for m, v in motifs.items():
+            v = v if isinstance(v, dict) else {}
             src = v.get("source", "")
             scope = {k: v.get(k) for k in ("words", "units")}
-            if not all(isinstance(x, list) and x for x in scope.values()):
+            if not all(isinstance(x, list) and x and all(isinstance(y, str) and y for y in x) for x in scope.values()):
                 self.flag("declared-no-scope:%s" % m,
                           "D  motif '%s' declared without a list of words and a list of units: declaration ignored" % m)
-            elif src and os.path.exists(os.path.join(self.root, src)):
+            elif self.is_repo_file(src):
                 ok[m] = {"source": src, "words": sorted(set(scope["words"])), "units": sorted(set(scope["units"]))}
             else:
                 self.flag("declared-no-source:%s" % m,
-                          "D  motif '%s' declared without an existing source doc (%r): declaration ignored" % (m, src))
-        return ok, d.get("levels", [])
+                          "D  motif '%s' declared without an existing source doc in this repo (%r): declaration ignored" % (m, src))
+        for i, spec in enumerate(specs):
+            if isinstance(spec, dict) and spec.get("glob") and isinstance(spec["glob"], str) and isinstance(spec.get("legend", {}), dict):
+                levels.append(spec)
+            else:
+                self.flag("declared-malformed:levels:%d" % i,
+                          "D  ai_tells.declared.json: level entry %d needs a glob string and a legend object: ignored" % i)
+        return ok, levels
+
+    def is_repo_file(self, src):
+        """A regular file inside the repo. A folder, an outside path or a link out of the repo is no design doc."""
+        if not isinstance(src, str) or not src:
+            return False
+        root = os.path.realpath(self.root)
+        p = os.path.realpath(os.path.join(root, src))
+        return p.startswith(root + os.sep) and os.path.isfile(p)
 
     # ---------- units ----------
     def scene(self, rel, text):
@@ -321,9 +345,9 @@ class Census:
                 level_files[self.rel(p)] = spec.get("legend", {})
         for rel in files:
             low = rel.lower()
-            if rel in level_files:
-                self.level(rel, self.read(rel), level_files[rel])
-            elif low.endswith((".tscn", ".tres")):
+            if rel in level_files and not low.endswith(IMG + MODEL):
+                self.level(rel, self.read(rel), level_files[rel])   # on top of the file's own checks, never instead
+            if low.endswith((".tscn", ".tres")):
                 self.scene(rel, self.read(rel))
             elif low.endswith(".gd"):
                 self.script(rel, self.read(rel))
