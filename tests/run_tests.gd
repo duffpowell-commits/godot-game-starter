@@ -444,8 +444,7 @@ func _check_fits(v: SubViewport, where: String) -> void:
 			p = p.get_parent()
 		for l: ScrollContainer in lists:
 			l.ensure_control_visible(b)
-		if lists.size() > 0:
-			await process_frame
+			await process_frame                # the inner list settles before the outer one looks for the button
 		var r := b.get_global_rect()
 		check(screen.encloses(r), "%s: %s can be brought on screen %s" % [where, b.text, r])
 		for l: ScrollContainer in lists:

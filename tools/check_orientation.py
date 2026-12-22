@@ -159,7 +159,7 @@ def read_manifest(axml):
     def close(depth):
         nonlocal cur, filt
         if filt is not None and depth <= filt_depth:
-            if "android.intent.action.MAIN" in filt and any(c in filt for c in LAUNCH):
+            if "android.intent.action.MAIN" in filt["action"] and filt["category"].intersection(LAUNCH):
                 cur["launch"] = True
             filt = None
         if cur is not None and depth <= cur_depth:
@@ -181,9 +181,9 @@ def read_manifest(axml):
                               "target": text(A_TARGET) and full(text(A_TARGET))}, depth
             screens[full(name)] = cur
         elif tag == "intent-filter" and cur is not None:
-            filt, filt_depth = set(), depth
+            filt, filt_depth = {"action": set(), "category": set()}, depth     # by element: a name in the wrong one means nothing
         elif tag in ("action", "category") and filt is not None:
-            filt.add(text(A_NAME))
+            filt[tag].add(text(A_NAME))
     close(0)
     return screens
 

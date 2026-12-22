@@ -57,6 +57,11 @@ def filt(action="android.intent.action.MAIN", *cats):
             [("category", {"name": c}, []) for c in cats or ("android.intent.category.LAUNCHER",)])
 
 
+def raw_filt(*rows):
+    """An intent filter from (element, name) pairs, for shapes `filt` can't make."""
+    return ("intent-filter", {}, [(tag, {"name": n}, []) for tag, n in rows])
+
+
 def act(name, o=None, *kids):
     a = {"name": name}
     if o is not None:
@@ -72,6 +77,7 @@ def app(*screens):
     return ("manifest", {"package": "com.x.game"}, [("application", {}, list(screens))])
 
 
+MAIN, ICON = "android.intent.action.MAIN", "android.intent.category.LAUNCHER"
 TV = "android.intent.category.LEANBACK_LAUNCHER"
 CASES = [   # (label, manifest tree, wanted reason or None for a pass, shape)
     ("launch activity 11 passes", app(act(".Main", 11, filt())), None, "wide"),
@@ -102,6 +108,15 @@ CASES = [   # (label, manifest tree, wanted reason or None for a pass, shape)
      app(act(".Main", 11, filt("android.intent.action.MAIN", "android.intent.category.INFO"))), "has no launch screen", "wide"),
     ("MAIN and LAUNCHER split over two filters isn't a launch screen",
      app(act(".Main", 11, filt("android.intent.action.MAIN", "x"), filt("android.intent.action.VIEW"))), "has no launch screen", "wide"),
+    ("the two names swapped, LAUNCHER as the action and MAIN as the category, isn't a launch screen",
+     app(act(".Main", 11, raw_filt(("category", MAIN), ("action", ICON)))), "has no launch screen", "wide"),
+    ("both names as actions isn't a launch screen",
+     app(act(".Main", 11, raw_filt(("action", MAIN), ("action", ICON)))), "has no launch screen", "wide"),
+    ("both names as categories isn't a launch screen",
+     app(act(".Main", 11, raw_filt(("category", MAIN), ("category", ICON)))), "has no launch screen", "wide"),
+    ("a swapped filter on a helper doesn't hide the real upright launch screen",
+     app(act(".Helper", 11, raw_filt(("category", MAIN), ("action", ICON))), act(".Main", 1, filt())),
+     "launch screen com.x.game.Main in t.apk carries 1", "wide"),
     ("orientation as a resource reference fails", app(act(".Main", (REF, 11), filt())), "a value of type 0x01, not a number", "wide"),
     ("orientation as text fails", app(act(".Main", "11", filt())), "a value of type 0x03, not a number", "wide"),
     ("an unknown number fails", app(act(".Main", 99, filt())), "carries 99 unknown", "wide"),
