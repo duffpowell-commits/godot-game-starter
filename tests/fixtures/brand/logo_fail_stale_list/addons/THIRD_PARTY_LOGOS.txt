@@ -1,0 +1,1 @@
+addons/gone/logo.png

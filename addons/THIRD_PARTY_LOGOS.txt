@@ -1,0 +1,10 @@
+# Third-party images under addons/ whose filenames contain "logo", allowed by brand lint
+# (tools/brand_lint.py logo). Exact paths only, one per line. Every other "logo" file still fails,
+# and the studio-logo byte check still runs on these. Delete a line when its file goes.
+addons/gohud/icons/default/logout.svg  # gohud "log out" icon, not a logo
+addons/maaacks_menus_template/assets/git_logo/Git-Logo-2Color.png  # Git logo, CC BY 3.0 (ATTRIBUTION.md)
+addons/maaacks_menus_template/assets/godot_engine_logo/logo_vertical_color_dark.png  # Godot logo, CC BY 4.0
+addons/maaacks_menus_template/assets/plugin_logo/logo.png  # Maaack's Menus Template plugin icon
+addons/maaacks_menus_template/examples/assets/git_logo/Git-Logo-2Color.png
+addons/maaacks_menus_template/examples/assets/godot_engine_logo/logo_vertical_color_dark.png
+addons/maaacks_menus_template/examples/assets/plugin_logo/logo.png

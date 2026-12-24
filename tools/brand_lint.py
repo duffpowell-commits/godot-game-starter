@@ -149,13 +149,20 @@ def pagekit(a):
 
 
 # 2 -------------------------------------------------------------------------------------------
-def vendored_dirs(root):
-    """Folders listed as `addons/<name>/` in addons/SOURCES.md (vendored third-party code)."""
+THIRD_PARTY_LOGOS = "addons/THIRD_PARTY_LOGOS.txt"
+
+
+def third_party_logos(root):
+    """Exact repo paths of third-party logos that vendored addons ship (Godot, Git, plugin icons),
+    one per line in addons/THIRD_PARTY_LOGOS.txt ('#' starts a comment). Only paths under addons/
+    count. Exact files, not folders, so a new or re-encoded logo elsewhere in an addon still fails
+    (PR #40 review)."""
     try:
-        text = open(os.path.join(root, "addons", "SOURCES.md"), encoding="utf-8").read()
+        lines = open(os.path.join(root, THIRD_PARTY_LOGOS), encoding="utf-8").read().splitlines()
     except OSError:
-        return ()
-    return tuple(sorted(set(re.findall(r"`(addons/[A-Za-z0-9_.-]+/)`", text))))
+        return set()
+    paths = {l.split("#", 1)[0].strip() for l in lines}
+    return {p for p in paths if p.startswith("addons/") and ".." not in p.split("/")}
 
 
 def logo(a):
@@ -181,14 +188,17 @@ def logo(a):
     out = []
     if have != want:
         out.append("%s differs from the canonical master (sha256 %s..., want %s...)" % (LOGO, have[:12], want[:12]))
-    vendored = vendored_dirs(a.root)
+    vendored = third_party_logos(a.root)
+    for rel in sorted(vendored):
+        if not os.path.isfile(os.path.join(a.root, rel)):
+            out.append("%s lists %s, which doesn't exist (delete the line)" % (THIRD_PARTY_LOGOS, rel))
     for rel in walk(a.root):
         if rel == LOGO or not rel.lower().endswith(IMG):
             continue
         full = os.path.join(a.root, rel)
-        # Third-party addons (rows in addons/SOURCES.md) ship their own logos (Godot, Git, plugin
-        # icons): a "logo" filename there isn't a studio-logo fork. The byte check below still runs.
-        if "logo" in os.path.basename(rel).lower() and not rel.startswith(vendored):
+        # A third-party logo listed by exact path in addons/THIRD_PARTY_LOGOS.txt isn't a studio-logo
+        # fork, so its "logo" filename is allowed. The byte check below still runs on it.
+        if "logo" in os.path.basename(rel).lower() and rel not in vendored:
             out.append("forked logo copy: %s (use %s)" % (rel, LOGO))
         elif os.path.getsize(full) == os.path.getsize(path) and sha(full) == have:
             out.append("forked logo copy: %s has the logo's bytes (use %s)" % (rel, LOGO))

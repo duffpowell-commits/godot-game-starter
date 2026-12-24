@@ -30,9 +30,11 @@ case_ 0 "BRAND LOGO PASS" "logo: identical to the master passes" $L logo --root 
 case_ 1 "differs from the canonical master" "logo: altered logo fails" $L logo --root $B/logo_fail_altered $C
 case_ 1 "studio_logo.webp is missing" "logo: missing logo fails" $L logo --root $B/logo_fail_missing $C
 case_ 1 "forked logo copy: assets/art/mygame_ui_game_logo_v1.png" "logo: per-repo forked copy fails" $L logo --root $B/logo_fail_forked $C
-case_ 0 "BRAND LOGO PASS" "logo: third-party logo in an addons/SOURCES.md folder passes" $L logo --root $B/logo_pass_vendored $C
+case_ 0 "BRAND LOGO PASS" "logo: third-party logo listed in addons/THIRD_PARTY_LOGOS.txt passes" $L logo --root $B/logo_pass_vendored $C
 case_ 1 "addons/thirdparty/assets/badge.webp has the logo's bytes" "logo: studio logo bytes inside a listed addon still fail" $L logo --root $B/logo_fail_vendored_bytes $C
-case_ 1 "forked logo copy: addons/thirdparty/assets/logo.png" "logo: logo in an addon not in SOURCES.md fails" $L logo --root $B/logo_fail_unlisted_addon $C
+case_ 1 "forked logo copy: addons/thirdparty/assets/logo.png" "logo: addon logo not listed by exact path fails (a SOURCES.md folder row exempts nothing)" $L logo --root $B/logo_fail_unlisted_addon $C
+case_ 1 "forked logo copy: addons/thirdparty/assets/logo.png" "logo: re-encoded studio logo in an addon (other file listed) fails" $L logo --root $B/logo_fail_reencoded_in_addon $C
+case_ 1 "lists addons/gone/logo.png, which doesn't exist" "logo: stale THIRD_PARTY_LOGOS.txt line fails" $L logo --root $B/logo_fail_stale_list $C
 # 3. Package + disclosure
 case_ 0 "BRAND DISCLOSURE PASS" "disclosure: own package + disclosure line passes" $L disclosure --root $B/disc_pass --repo mygame
 case_ 1 "ai_disclosure is missing or empty" "disclosure: empty line fails" $L disclosure --root $B/disc_fail_empty --repo mygame

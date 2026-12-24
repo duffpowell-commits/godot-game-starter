@@ -1,0 +1,1 @@
+addons/thirdparty/assets/plugin_logo.png
