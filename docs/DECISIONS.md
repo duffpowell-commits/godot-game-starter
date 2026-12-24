@@ -1,5 +1,14 @@
 # Decisions log (catch-up file for Claude, Grok and any agent)
 
+## 2026-12-23: A crashed rule check fails
+Codex, reviewing the copy of `rule_lock.yml` in Foxboard #29: Python exits 1 when it crashes, the same as when
+the judge finds a rule change, so a crashed judge came out green as RULE CHANGE with no files listed.
+What: exit 1 only counts with a list of files and nothing on stderr. Anything else sets `rule-lock` to failure and
+fails the step. The self-test has two new cases (a judge that crashes at once, one that prints a file first), and
+runs in its own `selftest` job with `contents: read`, so repos that copy the workflow get the test with it.
+Merging: the rule text no longer names who merges ("Torque's merge call" is out). A PR merges once its exact head
+is green and cross-reviewed. Who does it is Duff's call, kept outside this file. Older entries keep their words.
+
 ## 2026-12-22: Widescreen unless Duff says otherwise
 Duff, Dec 22: "Also unless specified our games will be made widescreen as a standard, record that to the
 nexus and gadot repo". Same day, two test builds had caught him out: rnddnd was locked upright, and Slop

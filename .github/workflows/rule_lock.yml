@@ -1,6 +1,6 @@
 # Rule lock. Nov 24, 2026: a PR that changed the rules (tools/rule_lock.py lists what counts) got a
 # failing `rule-lock` status until Duff added a `duff-ok` label. Duff retired that label on Dec 17,
-# 2026. Rule changes now ride on cross-review + CI + Torque's merge call. This check still finds
+# 2026. Rule changes now ride on cross-review + CI. This check still finds
 # every rule change and says so in the status, so the reviewer and the merger can't miss it, but it
 # no longer waits on a label. The judge is main's copy of tools/rule_lock.py: the step fetches the
 # main branch, resolves its head commit, and loads the judge from that commit. Never from the PR
@@ -48,17 +48,33 @@ jobs:
           git show "$MAIN:tools/rule_lock.py" > "$JUDGE" 2>/dev/null && [ -s "$JUDGE" ] \
             || fail_closed "main ($MAIN) has no tools/rule_lock.py"
           echo "judge: tools/rule_lock.py @ main $MAIN, sha256 $(sha256sum "$JUDGE" | cut -c1-12)"
+          ERR="${RUNNER_TEMP:-/tmp}/rule_lock_err.txt"
           set +e
-          hits=$(python3 -I "$JUDGE" "$BASE" "$SHA"); rc=$?
+          hits=$(python3 -I "$JUDGE" "$BASE" "$SHA" 2>"$ERR"); rc=$?
           set -e
+          cat "$ERR" >&2
+          # Python exits 1 when it crashes, too (Codex, Dec 23, 2026). A real answer is 0 with no list, or 1
+          # with a list and nothing on stderr. Anything else is an error, and an error fails.
+          if [ -s "$ERR" ] || { [ "$rc" = 1 ] && [ -z "$hits" ]; } || { [ "$rc" = 0 ] && [ -n "$hits" ]; }; then rc="error $rc"; fi
           echo "$hits"
           { echo "### rule-lock"; echo "judge: tools/rule_lock.py @ main $MAIN"; echo "$hits"; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" = 0 ]; then
             state=success; desc="No rule changes"
           elif [ "$rc" = 1 ]; then
-            state=success; desc="RULE CHANGE: reviewer names each rule file; Torque merges (duff-ok retired)"
+            state=success; desc="RULE CHANGE: the reviewer names each rule file (duff-ok retired)"
           else
             state=failure; desc="Rule check errored (exit $rc): counts as a rule change"
           fi
           gh api "repos/$REPO/statuses/$SHA" -f state="$state" -f context=rule-lock -f description="$desc" >/dev/null
           echo "rule-lock: $state"
+          [ "$state" = success ] || exit 1
+  selftest:  # its own job, because it runs the PR's copy of the tools: it can only read the repo
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rule lock self-test
+        run: sh tools/test_rule_lock.sh

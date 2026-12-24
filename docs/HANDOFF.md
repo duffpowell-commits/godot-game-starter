@@ -56,7 +56,7 @@ and a newest-first log.
   `tools/test.sh` on that exact tree or the push guard blocks it.
 - Rule-locked files (AGENTS.md, standards/, .claude/, .githooks/, CLAUDE.md top + rules sections)
   get a RULE CHANGE `rule-lock` status (the `duff-ok` label was retired Dec 17). Put rule changes in
-  their own PR; the fresh-eyes reviewer names each rule file; Torque makes the merge call.
+  their own PR; the fresh-eyes reviewer names each rule file.
 - Commit and push in separate commands. Never force push or push to main.
 - After an engine upgrade delete `.godot/imported/` (stale cache = T-pose).
 

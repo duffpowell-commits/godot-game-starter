@@ -62,10 +62,12 @@ PYEOF
 then echo "FAIL can't extract the rule-lock step from rule_lock.yml"; FAILS=$((FAILS+1)); fi
 LOOSE='import sys\nprint("%s")\nsys.exit(0)\n'  # a judge that never finds anything
 W=$(mktemp -d)
-sandbox() {  # sandbox <main has judge: yes|no> <parent judge: loose|none> <PR change: rule|code>
+sandbox() {  # sandbox <main has judge: yes|no|crash|half> <parent judge: loose|none> <PR change: rule|code>
   rm -rf "$W"/*; git init -q --bare "$W/origin.git"; git clone -q "$W/origin.git" "$W/seed" 2>/dev/null
   ( cd "$W/seed" && mkdir -p tools standards && echo rule > standards/00-core.md && echo code > game.gd
     [ "$1" = yes ] && cp "$SRC/tools/rule_lock.py" tools/rule_lock.py
+    [ "$1" = crash ] && printf 'raise RuntimeError("judge crashed")\n' > tools/rule_lock.py
+    [ "$1" = half ] && printf 'print("standards/00-core.md", flush=True)\nraise RuntimeError("judge crashed")\n' > tools/rule_lock.py
     git add -A && git commit -qm main && git -c push.negotiate=false push -q origin HEAD:main
     git checkout -qb parent
     if [ "$2" = loose ]; then printf "$LOOSE" "STACKED-PARENT-JUDGE" > tools/rule_lock.py; else rm -f tools/rule_lock.py; fi
@@ -103,6 +105,11 @@ check "workflow: stacked code-only PR -> No rule changes (exit mapping unchanged
 sandbox no none rule; runstep
 check "workflow: main without a judge fails closed, never the tree's judge" \
   sh -c '[ "$0" != 0 ] && echo "$1" | grep -q "state=failure" && echo "$1" | grep -q "judge unavailable" && ! echo "$2" | grep -q "PR-TREE-JUDGE"' "$RC" "$GH" "$OUT"
+for J in crash half; do
+  sandbox $J none rule; runstep
+  check "workflow: a judge that crashes ($J) fails the status and the step" \
+    sh -c '[ "$0" != 0 ] && echo "$1" | grep -q "state=failure" && ! echo "$1" | grep -q "state=success"' "$RC" "$GH"
+done
 sandbox yes loose rule; git -C "$W/run" remote set-url origin "$W/no-such-origin.git"; git -C "$W/run" update-ref -d refs/remotes/origin/main; runstep
 check "workflow: main unreachable fails closed" \
   sh -c '[ "$0" != 0 ] && echo "$1" | grep -q "state=failure" && ! echo "$2" | grep -q "STACKED-PARENT-JUDGE\|PR-TREE-JUDGE"' "$RC" "$GH" "$OUT"
