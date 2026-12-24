@@ -16,10 +16,14 @@ func _ready() -> void:
 	layer = 110
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_bg = PanelContainer.new()
-	_bg.anchor_left = 0.05
-	_bg.anchor_right = 0.95
-	_bg.anchor_top = 0.78
-	_bg.anchor_bottom = 0.78
+	# Bottom centre, between the thumbs: the corners belong to the buttons.
+	_bg.anchor_left = 0.25
+	_bg.anchor_right = 0.75
+	_bg.anchor_top = 1.0
+	_bg.anchor_bottom = 1.0
+	_bg.offset_bottom = -16
+	_bg.offset_top = -16
+	_bg.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0.75)

@@ -1,0 +1,5 @@
+# AI-tell flags accepted at adoption. Every one still prints as BASELINED on each run.
+# Removing a line is always fine; adding one is a choice Duff sees in the PR diff.
+boot-splash
+default-font
+project-name

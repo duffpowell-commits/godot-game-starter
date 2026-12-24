@@ -8,6 +8,8 @@ extends Node
 ## When the game grows, extend `_run()`: drive the real game the way a player would, and add a
 ## PASS line for each thing that must keep working.
 
+const UI_ = preload("res://scripts/ui.gd")
+
 var shots := ""
 var clip := ""                          # --clip=DIR: save a gameplay clip's frames there
 const CLIP_SECS := 15.0                 # vertical 9:16 (the game is portrait), sized for Shorts/Reels/TikTok
@@ -124,6 +126,9 @@ func _run() -> void:
 	# Checkpoint: next level autosaves.
 	game.debug_skip_level()
 	await _frames(2)
+	var save: Node = get_node("/root/Save")
+	save.profile_path = "user://autoplay_profile.json"
+	var wrote_profile: bool = save.write_profile({"stars": 1}) and save.write_profile({"stars": 2})
 	var saved: Dictionary = get_node("/root/Save").read()
 	_check(int(saved.get("level", 0)) == 2, "AUTOSAVE PASS (level 2 saved)")
 
@@ -142,9 +147,30 @@ func _run() -> void:
 	# Settings from the pause menu: bigger text, colorblind, left-handed.
 	await _click("SETTINGS")
 	await _frames(10)
-	_shot("settings")
+	await _shot("settings")
+	await _wide_checks()
+	var master := get_tree().root.find_child("master", true, false) as HSlider
+	var ui_bus := AudioServer.get_bus_index("UI")
+	if master != null:
+		await _click_node(master)
+		st.reset_for_tests()
+		st.load_settings()
+	_check(master != null and is_equal_approx(float(st.get_value("master")), 0.5)
+		and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5))
+		and ui_bus >= 0 and AudioServer.get_bus_send(ui_bus) == &"SFX", "MASTER VOLUME PASS (saved, UI through SFX)")
+	if master != null:
+		master.value = 1.0
+	var before := get_tree().root.find_child("text_size", true, false) as Control
+	(get_tree().root.find_child("List", true, false) as ScrollContainer).ensure_control_visible(before)
+	await _frames(3)
+	var row_y := before.global_position.y
 	await _click("TEXT SIZE")
-	await _frames(5)
+	await _frames(8)
+	var row := get_tree().root.find_child("text_size", true, false) as Control
+	var kept := get_tree().root.find_child("List", true, false) as ScrollContainer
+	_check(kept.scroll_vertical > 0 and absf(row.global_position.y - row_y) < 40.0
+		and kept.get_global_rect().grow(1).encloses(row.get_global_rect()),
+		"PLACE PASS (bigger text rebuilt the settings; the row you tapped moved %d and is still there to tap)" % (row.global_position.y - row_y))
 	await _click("COLORBLIND")
 	await _click("LEFT-HANDED")
 	await _frames(10)
@@ -185,10 +211,15 @@ func _run() -> void:
 	_shot("gameover")
 	_check(game.over and _find("TRY AGAIN") != null and not get_node("/root/Save").exists(),
 		"GAMEOVER PASS (game over screen, save cleared)")
+	var profile: Dictionary = save.read_profile()
+	_check(wrote_profile and int(profile.get("stars", 0)) == 2 and int(profile.get("_version", 0)) == save.PROFILE_VERSION,
+		"PROFILE PASS (updated progress survives game over)")
 	await _click("TITLE")
 	await _wait_scene("Title")
 	await _frames(5)
 	_check(_find("CONTINUE") == null, "FLOW PASS (back at title, no stale CONTINUE)")
+
+	await _sheet_touch_checks()
 
 	# Bug report sheet carries the build line.
 	await _click("REPORT A BUG")
@@ -569,7 +600,7 @@ func _standards_checks(ct: Node, coach_was: bool) -> void:
 	# Controls legend: hidden for touch players, shows on the first key/pad press, follows remaps,
 	# and the Settings toggle hides it.
 	var lg: PanelContainer = preload("res://scripts/controls_legend.gd").make(["jump", "pause"])
-	lg.top = 420                              # below the scene's own legend
+	lg.top = 225                              # below the scene's own legend
 	ct.ui.add_child(lg)
 	await _frames(2)
 	var hidden_touch := not lg.visible
@@ -617,7 +648,7 @@ func _standards_checks(ct: Node, coach_was: bool) -> void:
 	_check(not tel.allowed() and tel.events().size() > 0, "TELEMETRY PASS (%d events kept on the phone, nothing sent)" % tel.events().size())
 
 
-# ---------------------------------------------------------------- 15 s gameplay clip (vertical)
+# ---------------------------------------------------------------- 15 s gameplay clip (wide)
 
 ## Plays a 15 s scripted fight (run, jump, punch combo, dodge, knockback) and saves every drawn
 ## frame as JPG in `clip` + fps.txt (frames / real seconds). tools/autoplay.sh turns it into
@@ -673,6 +704,147 @@ func _record_clip(ct: Node) -> void:
 	f.store_string("%.3f" % (frames / secs))
 	f.close()
 	_check(frames >= 60 and secs >= CLIP_SECS, "CLIP PASS (%d frames over %.1f s saved for the build video)" % [frames, secs])
+
+
+# ---------------------------------------------------------------- widescreen (Duff, Dec 22 2026)
+
+## The project opens sideways, the canvas is wide, and a thumb can scroll a list that a wide screen
+## is too short for: a real finger drag that starts ON a button moves the list and presses nothing.
+func _wide_checks() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var turned: int = ProjectSettings.get_setting("display/window/handheld/orientation", 0)
+	if FileAccess.get_file_as_string("res://GAME_ORIENTATION").strip_edges().to_lower().begins_with("upright"):
+		_check(turned in [DisplayServer.SCREEN_PORTRAIT, DisplayServer.SCREEN_SENSOR_PORTRAIT] and size.y > size.x,
+			"UPRIGHT PASS (on record in GAME_ORIENTATION, canvas %dx%d)" % [size.x, size.y])
+	else:
+		_check(turned == DisplayServer.SCREEN_SENSOR_LANDSCAPE and size.x > size.y,
+			"WIDE PASS (sensor landscape, canvas %dx%d)" % [size.x, size.y])
+	var list := get_tree().root.find_child("List", true, false) as ScrollContainer
+	var b := get_tree().root.find_child("vibration", true, false) as Button
+	if list == null or b == null:
+		_check(false, "THUMB SCROLL PASS (no settings list on screen)")
+		return
+	list.ensure_control_visible(b)
+	await _frames(3)
+	var was: String = b.text
+	var from := list.scroll_vertical
+	Input.emulate_touch_from_mouse = true      # only so Godot counts this computer as having a touchscreen
+	await _drag(b.get_global_rect().get_center(), Vector2(0, -120))
+	Input.emulate_touch_from_mouse = false
+	await _frames(5)
+	_check(list.scroll_vertical > from + 40 and b.text == was,
+		"THUMB SCROLL PASS (list moved %d, nothing pressed)" % (list.scroll_vertical - from))
+	list.scroll_vertical = 0
+	await _frames(3)
+
+
+## Sheets under a real finger, over the title's live menu: a sheet taller than the screen drags all the way to
+## its last button, no drag presses anything, the last button works, and nothing behind a sheet ever hears a tap.
+## Normal and biggest text, right- and left-handed.
+func _sheet_touch_checks() -> void:
+	var st: Node = get_node("/root/Settings")
+	var keep := [st.get_value("text_size"), st.get_value("left_handed")]
+	var title := get_tree().current_scene
+	var scrolled := false                      # at least one of the four had to scroll, or this proved nothing
+	Input.emulate_touch_from_mouse = true      # only so Godot counts this computer as having a touchscreen
+	for text: int in [1, st.TEXT_SCALES.size() - 1]:
+		for hand: bool in [false, true]:
+			st.set_value("text_size", text)
+			st.set_value("left_handed", hand)
+			await _frames(4)
+			var behind: Array[Button] = []
+			var hits: Array[String] = []         # what got pressed behind the sheet
+			for b: Button in title.find_children("*", "Button", true, false):
+				if b.is_visible_in_tree() and not b.is_queued_for_deletion():
+					behind.append(b)
+					b.pressed.connect(func(): hits.append(b.text))
+			# 1. The tall one: CONTROLS scrolls as a whole (the sheet's own SheetScroll).
+			var box: VBoxContainer = preload("res://scripts/settings_sheet.gd").open_controls(title)
+			await _frames(6)
+			var sheet: Node = box.get_meta("sheet")
+			var scroll := box.get_parent() as ScrollContainer
+			var pressed: Array[String] = []      # what got pressed on it
+			var last: Button = null
+			for b: Button in box.find_children("*", "Button", true, false):
+				b.pressed.connect(func(): pressed.append(b.text))
+				last = b
+			var last_name := last.text
+			var tall := box.size.y > scroll.size.y + 1.0
+			var drags := 0
+			while drags < 15 and scroll.scroll_vertical < int(box.size.y - scroll.size.y) - 1:
+				var from: Control = null
+				for b: Button in box.find_children("*", "Button", true, false):   # start ON a button, low on the sheet
+					if scroll.get_global_rect().has_point(b.get_global_rect().get_center()):
+						from = b
+				await _drag(from.get_global_rect().get_center(), Vector2(0, -150))
+				await _frames(12)                  # let the fling run out
+				drags += 1
+			var reached := scroll.get_global_rect().grow(1).encloses(last.get_global_rect())
+			var quiet := pressed.is_empty()
+			await _touch(last.get_global_rect().get_center())
+			await _frames(3)
+			var closed := not is_instance_valid(sheet) or sheet.is_queued_for_deletion()
+			# 2. A small one that leaves the menu in plain sight: taps on the menu go nowhere, and a press that
+			# slides off its button is a change of mind.
+			var small: VBoxContainer = UI_.sheet(title, 200)
+			var ok := UI_.button("OK")
+			var oks: Array[String] = []
+			ok.pressed.connect(func(): oks.append("OK"))
+			small.add_child(ok)
+			await _frames(4)
+			var in_sight := 0
+			var panel: Rect2 = small.get_parent().get_parent().get_global_rect()
+			for p: Vector2 in behind.map(func(b): return b.get_global_rect().get_center()):
+				if not panel.has_point(p):
+					in_sight += 1
+					await _touch(p)
+			if not hits.is_empty() or not is_instance_valid(ok):
+				_check(false, "SHEET TOUCH PASS (a tap went through a sheet to %s)" % [hits])
+				_fail("sheet lets taps through")       # the menu may have started a game: nothing after this means much
+				return
+			await _drag(ok.get_global_rect().get_center(), Vector2(0, 170))
+			var slid_off := oks.is_empty()
+			await _touch(ok.get_global_rect().get_center())
+			var taps := oks.size()
+			UI_.close_sheet(small)
+			await _frames(3)
+			scrolled = scrolled or drags > 0
+			_check(tall == (drags > 0) and reached and quiet and pressed == ([last_name] as Array[String]) and closed
+				and in_sight > 0 and hits.is_empty() and slid_off and taps == 1 and get_tree().current_scene == title,
+				"SHEET TOUCH PASS (text %s, %s: %d drags to %s, nothing pressed on the way, %d menu buttons behind stayed quiet)" % [
+					st.text_name(), "left-handed" if hand else "right-handed", drags, last_name, in_sight])
+	_check(scrolled, "SHEET SCROLL PASS (a sheet taller than the screen was dragged to its end)")
+	Input.emulate_touch_from_mouse = false
+	st.set_value("text_size", keep[0])
+	st.set_value("left_handed", keep[1])
+	await _frames(4)
+
+
+## A finger tap, and a finger drag, at canvas points.
+func _touch(p: Vector2) -> void:
+	var w := get_viewport().get_final_transform() * p
+	await _finger(w, true)
+	await _finger(w, false)
+
+
+func _drag(p: Vector2, by: Vector2) -> void:
+	var t := get_viewport().get_final_transform()
+	await _finger(t * p, true)
+	for i in 10:
+		var d := InputEventScreenDrag.new()
+		d.position = t * (p + by * (i + 1) / 10.0)
+		d.relative = t.basis_xform(by / 10.0)
+		Input.parse_input_event(d)
+		await _frames(1)
+	await _finger(t * (p + by), false)
+
+
+func _finger(p: Vector2, down: bool) -> void:
+	var t := InputEventScreenTouch.new()
+	t.position = p
+	t.pressed = down
+	Input.parse_input_event(t)
+	await _frames(2)
 
 
 # ---------------------------------------------------------------- helpers

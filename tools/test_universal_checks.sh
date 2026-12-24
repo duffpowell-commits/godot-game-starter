@@ -1,5 +1,5 @@
 #!/bin/sh
-# Self-test for the five universal checks (Torque work order, Dec 16 2026). Each check runs on one
+# Self-test for the universal checks (Torque work order, Dec 16 2026; widescreen added Dec 22 2026). Each check runs on one
 # fixture it must PASS and at least one it must FAIL, with the expected reason, so a check that
 # stopped biting turns this red. Fixtures: tests/fixtures/universal/.
 # Usage: tools/test_universal_checks.sh [--no-web]  -> last line UNIVERSAL CHECKS PASS
@@ -36,6 +36,26 @@ case_ 1 "two files given named game.apk" "receipt: same-name files fail (mismatc
 case_ 1 "two files given named game.apk" "receipt: same-name files fail (matching one first)" python3 tools/receipt.py verify $F/receipt/receipt_dup_b.json $F/receipt/dup_b/game.apk $F/receipt/dup_a/game.apk
 case_ 1 "receipt lists artifact.apk more than once" "receipt: duplicate receipt entries fail" python3 tools/receipt.py verify $F/receipt/receipt_fail_dup_entries.json $F/receipt/artifact.apk
 case_ 1 "duplicate file name(s) game.apk" "receipt: make refuses same-name files" python3 tools/receipt.py make $F/receipt/dup_a/game.apk $F/receipt/dup_b/game.apk
+# Mutate the passing fixture one setup step at a time.
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+cp -R "$F/doctor_pass" "$tmp/game"
+cp -R "$F/sig_pass" "$tmp/signing"
+setup="python3 tools/repo_doctor.py --repo mygame --root $tmp/game --signing-dir $tmp/signing"
+# Distinctive paths from Godot 4.8 editor/icons/DefaultProjectIcon.svg, under a custom name.
+echo '<svg xmlns="http://www.w3.org/2000/svg"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14"/></svg>' > "$tmp/game/game.svg"
+case_ 1 "icon: stock Godot" "doctor: renamed stock icon fails" $setup
+echo '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" rx="24" fill="#1d2433"/><circle cx="64" cy="64" r="34" fill="#e8a33d"/><circle cx="64" cy="64" r="16" fill="#1d2433"/></svg>' > "$tmp/game/game.svg"
+case_ 1 "icon: starter" "doctor: inherited starter icon fails" $setup
+mv "$tmp/game/game.svg" "$tmp/unused.svg"
+case_ 1 "icon: missing" "doctor: missing icon fails" $setup
+cp "$F/doctor_pass/game.svg" "$tmp/game/"
+sed -i 's/studio3idfox.mygame/studio3idfox.other/' "$tmp/game/export_presets.cfg"
+case_ 1 "package: Android preset" "doctor: mismatched package fails" $setup
+cp "$F/doctor_pass/export_presets.cfg" "$tmp/game/"
+: > "$tmp/signing/keystone.keystore.enc"
+case_ 1 "signing: keystone.keystore.enc is empty" "doctor: empty keystore fails" $setup
+
 # 5. Repo doctor (Discussion #1): one passing repo, one failing repo per finding kind
 D="python3 tools/repo_doctor.py --repo mygame"
 case_ 0 "REPO DOCTOR PASS" "doctor: clean game repo passes" $D --root $F/doctor_pass --signing-dir $F/sig_pass
@@ -44,6 +64,23 @@ case_ 1 "engine: build.yml GODOT_VERSION is '4.7.2-stable'" "doctor: engine not 
 case_ 1 "presets: export_presets.cfg is missing" "doctor: missing export presets fails" $D --root $F/doctor_fail_presets --signing-dir $F/sig_pass
 case_ 1 "naming: signing/mygame.keystore.enc doesn't follow the shared naming" "doctor: off-name signing references fail" $D --root $F/doctor_fail_naming --signing-dir $F/sig_bad_names
 case_ 1 "fail-open: unlock.sh succeeds with KEYSTONE_PASS unset" "doctor: fail-open unlock.sh fails" $D --root $F/doctor_pass --signing-dir $F/sig_fail_open
+# 6. Widescreen: the project's settings, then the orientation inside a finished APK
+O="python3 tools/check_orientation.py --repo mygame"
+case_ 1 "screen: project.godot window/handheld/orientation is 1" "doctor: upright project fails" sh -c "cp -R $F/doctor_pass $tmp/tall && sed -i 's/orientation=4/orientation=1/' $tmp/tall/project.godot && $D --root $tmp/tall --signing-dir $F/sig_pass"
+case_ 0 "ORIENTATION PASS (wide)" "orientation: sensor landscape project passes" $O --root $F/orientation/proj_wide
+case_ 1 "orientation is 1, want 4" "orientation: portrait project fails" $O --root $F/orientation/proj_portrait
+case_ 1 "orientation is 6, want 4" "orientation: plain sensor project (Slop Wars) fails" $O --root $F/orientation/proj_sensor
+case_ 1 "base size is 540x960" "orientation: sideways with a tall base fails" $O --root $F/orientation/proj_wide_tall_base
+case_ 0 "ORIENTATION PASS (upright)" "orientation: upright with a whole record passes" $O --root $F/orientation/proj_upright_ok
+case_ 1 "needs \`scope:\`" "orientation: upright on a claimed quote fails" $O --root $F/orientation/proj_upright_claim
+case_ 0 "11 userLandscape" "orientation: APK that opens sideways passes" $O --apk $F/orientation/wide_11.apk --root $F/orientation/proj_wide
+case_ 1 "carries 1 portrait" "orientation: upright APK fails" $O --apk $F/orientation/upright_1.apk --root $F/orientation/proj_wide
+case_ 1 "carries 13 fullUser" "orientation: APK that obeys the rotate lock fails" $O --apk $F/orientation/sensor_13.apk --root $F/orientation/proj_wide
+case_ 1 "carries 0 landscape" "orientation: APK that never flips over fails" $O --apk $F/orientation/fixed_0.apk --root $F/orientation/proj_wide
+case_ 0 "ORIENTATION PASS (upright" "orientation: upright APK of an upright game passes" $O --apk $F/orientation/upright_1.apk --root $F/orientation/proj_upright_ok
+case_ 1 "carries 11 userLandscape" "orientation: sideways APK of an upright game fails" $O --apk $F/orientation/wide_11.apk --root $F/orientation/proj_upright_ok
+case_ 1 "can't read the launch screen" "orientation: a file that isn't an APK fails" $O --apk $F/receipt/artifact.apk --root $F/orientation/proj_wide
+case_ 0 "ORIENTATION SELFTEST PASS" "orientation: launch screens, aliases, value types and the upright record (tools/test_orientation.py)" python3 tools/test_orientation.py
 # 2. Web export smoke
 if [ "$1" != "--no-web" ]; then
   case_ 0 "WEB SMOKE PASS" "web: canvas with a real first frame passes" python3 tools/web_smoke.py $F/web_pass --timeout 20

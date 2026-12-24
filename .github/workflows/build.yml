@@ -257,6 +257,10 @@ jobs:
           grep -q "android.permission.INTERNET" perms.txt
           grep -q "android.permission.VIBRATE" perms.txt
           $AAPT dump badging build/android/$APK | grep -q "versionCode='${{ github.run_number }}'"
+      - name: Check the APK opens the way the game is held
+        # Sideways, or upright for a game on record as upright (GAME_ORIENTATION).
+        # Read from the finished APK: a phone's rotate lock is something no desktop window ever meets.
+        run: python3 tools/check_orientation.py --apk build/android/$APK
       - uses: actions/upload-artifact@v4
         with:
           name: apk

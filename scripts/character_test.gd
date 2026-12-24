@@ -309,6 +309,7 @@ func _build_ui() -> void:
 	ui.add_child(root)
 	legend = ControlsLegend.make(["move_up", "jump", "attack", "dodge", "crouch", "aim", "pause"])
 	legend.name = "Legend"
+	legend.top = 8                        # top right, above the action buttons
 	root.add_child(legend)
 	var left: bool = get_node("/root/Settings").get_value("left_handed")
 	stick_area = Control.new()
@@ -319,21 +320,25 @@ func _build_ui() -> void:
 	stick_area.gui_input.connect(_stick_input)
 	stick_area.draw.connect(_draw_stick)
 	root.add_child(stick_area)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", UI.GAP)
+	# Action buttons: a cluster in the bottom corner, three rows of two, all in one thumb's reach.
+	var col := UI.columns(2, false)
+	col.name = "Actions"
 	col.anchor_left = 0.0 if left else 1.0
 	col.anchor_right = col.anchor_left
 	col.anchor_top = 1.0
 	col.anchor_bottom = 1.0
-	col.offset_left = 24 if left else -24 - 180
-	col.offset_right = col.offset_left + 180
-	col.offset_top = -40 - 5 * 84 - 4 * UI.GAP
-	col.offset_bottom = -40
-	col.add_child(UI.button("JUMP", hero.jump, 84))
-	col.add_child(UI.button("PUNCH", punch, 84))
-	col.add_child(UI.button("DODGE", func(): hero.act("dodge"), 84))
-	col.add_child(UI.button("CROUCH", toggle_crouch, 84))
-	col.add_child(UI.button("AIM", toggle_aim, 84))
+	var w := 2 * 176 + UI.GAP
+	col.offset_left = 24 if left else -24 - w
+	col.offset_right = col.offset_left + w
+	col.offset_top = -28 - 3 * 84 - 2 * UI.GAP
+	col.offset_bottom = -28
+	# Rows from the top. PUNCH, the one you tap most, sits in the outer corner on either hand.
+	for pair: Array in [["AIM", toggle_aim, "CROUCH", toggle_crouch],
+			["DODGE", func(): hero.act("dodge"), "JUMP", hero.jump], ["", null, "PUNCH", punch]]:
+		if left:
+			pair = [pair[2], pair[3], pair[0], pair[1]]
+		for i in [0, 2]:
+			col.add_child(UI.button(pair[i], pair[i + 1], 84) if pair[i] != "" else Control.new())
 	root.add_child(col)
 	var back := UI.button("BACK", func(): get_tree().change_scene_to_file("res://scenes/title.tscn"))
 	back.anchor_left = 0.0

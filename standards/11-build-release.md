@@ -6,18 +6,20 @@
   `signing/keystone.sha256` (fingerprint), unlocked in CI by the repo secret **`KEYSTONE_PASS`**
   via `signing/unlock.sh`. Games made from the template already carry it.
 - Each game repo needs the `KEYSTONE_PASS` secret (Duff adds it: Settings -> Secrets and variables
-  -> Actions). Without it CI signs with a throwaway key and warns; that APK can't update an
-  installed copy.
-- Package name `com.duffpowell.<repo>`, APK `<repo>.apk`, version code = CI run number. All derived
-  from the repo name; no edits needed.
+  -> Actions). CI stops the Android build if the keystone cannot be unlocked.
+- New games use `com.studio3idfox.<game>`. Set the Android preset's `package/unique_name` to match
+  the repo slug or the permanent package in `GAME_PACKAGE` (docs/NEW_GAME.md).
+  APK `<repo>.apk`, version code = CI run number.
 - **Lethemoor is the exception**: it keeps its own key. Never sign another game with it.
 - Never make a new key, never commit an unlocked keystore or the passphrase, never print it.
 
 ## What CI ships
-Every push to `main`: parse check, rule tests, autoplay bot, signed APK. Then the repo's `dev`
+Every push to `main`: parse check, rule tests, autoplay bot, signed APK that is read back to make sure
+it opens the way the game is held (`tools/check_orientation.py --apk`): sideways, or upright for a game on
+record as upright (00-core.md). Then the repo's `dev`
 release gets `<repo>.apk`, `version.json` (the in-app updater reads it) and
-`<repo>_gameplay.mp4`: 15 s of real play recorded by the bot, vertical 9:16 at 720x1280 (ready for
-TikTok, Shorts, Reels), so Duff can watch a build without installing it. PRs keep the same files
+`<repo>_gameplay.mp4`: 15 s of real play recorded by the bot at the game's own shape: wide 16:9 at
+1280x720 (TikTok, Shorts and Reels want a vertical cut of it), or 720x1280 for an upright game, so Duff can watch a build without installing it. PRs keep the same files
 as run artifacts.
 
 ## Clip to social: Buffer drafts only

@@ -24,6 +24,7 @@ func _on_setting(key: String) -> void:
 func _build() -> void:
 	for c in get_children():
 		if not c.is_in_group("sheet"):
+			remove_child(c)                # now, so the rebuilt parts keep their names
 			c.queue_free()
 	theme = UI.theme()
 	var bg := ColorRect.new()
@@ -31,15 +32,28 @@ func _build() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	move_child(bg, 0)
+	# Wide: the game's name (or its key art) on the left, the menu under the right thumb.
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 48
+	row.offset_right = -48
+	row.offset_top = 24
+	row.offset_bottom = -60               # clear of the version line
+	row.add_theme_constant_override("separation", 48)
+	add_child(row)
+	var logo := UI.label(Config.game_title(), 56, UI.ACCENT)
+	logo.name = "Logo"
+	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(logo)
 	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_CENTER)
+	col.name = "Menu"
 	col.custom_minimum_size = Vector2(380, 0)
-	col.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	col.grow_vertical = Control.GROW_DIRECTION_BOTH
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", UI.GAP)
-	add_child(col)
-	col.add_child(UI.label(Config.game_title(), 44, UI.ACCENT))
-	col.add_child(Control.new())
+	row.add_child(col)
 	var save: Node = get_node("/root/Save")
 	if save.exists():
 		var d: Dictionary = save.read()
@@ -52,8 +66,8 @@ func _build() -> void:
 	ver.anchor_top = 1.0
 	ver.anchor_bottom = 1.0
 	ver.anchor_right = 1.0
-	ver.offset_top = -64
-	ver.offset_bottom = -16
+	ver.offset_top = -52
+	ver.offset_bottom = -12
 	ver.mouse_filter = Control.MOUSE_FILTER_STOP
 	ver.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed:

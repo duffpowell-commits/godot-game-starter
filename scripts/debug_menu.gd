@@ -94,40 +94,42 @@ func toggle() -> void:
 func open() -> void:
 	if not enabled or box != null:
 		return
-	box = UI.sheet(self)
+	box = UI.sheet(self, 720)
 	box.add_child(UI.label("DEV MENU", 26, UI.key("warn")))
 	box.add_child(UI.label("%s  %s" % [Config.version_label(), Config.build_info()], 16, UI.DIM))
+	var grid := UI.columns()
+	box.add_child(grid)
 	var fps_b := UI.button("")
 	fps_b.text = "SHOW FPS: " + ("ON" if show_fps else "OFF")
 	fps_b.pressed.connect(func():
 		show_fps = not show_fps
 		_fps.visible = show_fps
 		fps_b.text = "SHOW FPS: " + ("ON" if show_fps else "OFF"))
-	box.add_child(fps_b)
+	grid.add_child(fps_b)
 	var god_b := UI.button("")
 	god_b.text = "GOD MODE: " + ("ON" if god_mode else "OFF")
 	god_b.pressed.connect(func():
 		god_mode = not god_mode
 		god_b.text = "GOD MODE: " + ("ON" if god_mode else "OFF"))
-	box.add_child(god_b)
-	box.add_child(UI.button("TUNE (LIVE SLIDERS)", open_tune))
-	box.add_child(UI.button("SKIP LEVEL", func():
+	grid.add_child(god_b)
+	grid.add_child(UI.button("TUNE (LIVE SLIDERS)", open_tune))
+	grid.add_child(UI.button("SKIP LEVEL", func():
 		var s := get_tree().current_scene
 		if s != null and s.has_method("debug_skip_level"):
 			s.debug_skip_level()
 		close()))
-	box.add_child(UI.button("3D CHARACTER TEST", func():
+	grid.add_child(UI.button("3D CHARACTER TEST", func():
 		close()
 		get_node("/root/Loader").go("res://scenes/character_test.tscn")))
-	box.add_child(UI.button("PHONE SPEED TEST", func():
+	grid.add_child(UI.button("PHONE SPEED TEST", func():
 		close()
 		get_tree().root.set_meta("perf_test", true)
 		get_node("/root/Loader").go("res://scenes/character_test.tscn")))
-	box.add_child(UI.button("CLEAR SAVE", func():
+	grid.add_child(UI.button("CLEAR SAVE", func():
 		get_node("/root/Save").clear()
 		Tune.clear()
 		close()))
-	box.add_child(UI.button("CLOSE", close))
+	grid.add_child(UI.button("CLOSE", close))
 
 
 func close() -> void:

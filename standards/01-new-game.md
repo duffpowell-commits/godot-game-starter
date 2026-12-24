@@ -11,7 +11,7 @@ repo's handoff file, and build the core loop (Milestone 1). Replace the placehol
 
 Milestone 0, already in the template (every game must keep all of it working):
 1. Handoff files: README/CLAUDE.md/AGENTS.md, QUEUE.md, docs/PITCH.md, docs/style-guide.md.
-2. CI on every push: parse every script, rule tests, autoplay bot, signed APK, 15 s vertical
+2. CI on every push: parse every script, rule tests, autoplay bot, signed APK, 15 s
    gameplay clip (see 11-build-release.md).
 3. One signing key for every game (11-build-release.md).
 4. **In-app updater**: on launch and when the app returns to the front, it reads `version.json` from
@@ -21,12 +21,17 @@ Milestone 0, already in the template (every game must keep all of it working):
    text), adding build, device, scene, game state, fps, graphics tier and "crashed last run".
 6. Full scene flow: boot -> intro (once, skippable) -> title -> game -> pause -> game over -> title.
    Pause and save when the app loses focus (phone call, home button). Android back pauses, never quits.
-7. Autosave + CONTINUE: save at checkpoints and on pause; game over clears the save.
+7. Autosave + CONTINUE: save at checkpoints and on pause; game over clears the run.
+   For permanent unlocks, load `var profile := Save.read_profile()` (empty on first use),
+   update it and check `Save.write_profile(profile)` for success. The versioned `user://profile.json`
+   survives `Save.clear()`. Bump `PROFILE_VERSION` and migrate in `read_profile()` when its format changes.
 8. Settings: music, GAME MUSIC on/off, SFX, brightness, vibration, text size, subtitles, high
    contrast, colorblind colours, left-handed, invert look, sensitivity, GRAPHICS (LOW/MEDIUM/HIGH),
    controls legend, BATTERY SAVER, share anonymous stats, CONTROLS.
-9. Touch: buttons at least 72 base units tall (~56 dp), 18 apart; left-handed mirrors the controls.
-10. Audio buses Music + SFX that exist at boot.
+9. Widescreen: opens sideways, every screen fits a wide phone at every text size. A game on record as
+   upright (`GAME_ORIENTATION`, 00-core.md) is held to the same at upright phone sizes.
+   Touch: buttons at least 72 base units tall (~56 dp), 18 apart; left-handed mirrors the controls.
+10. Music and SFX feed Master. UI clicks feed SFX. The master slider controls all three.
 11. Subtitles + sound captions, high-contrast theme, colourblind-safe colours plus shape cues.
 12. Dev menu in debug builds (5 taps on the version, 3-finger tap, F1): FPS, god mode, skip level,
     3D character test, phone speed test, clear save.

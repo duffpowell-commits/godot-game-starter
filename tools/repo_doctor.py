@@ -9,6 +9,9 @@ Prints one line per finding, then REPO DOCTOR PASS, or REPO DOCTOR FAIL (n): <fi
 Reports every problem at once rather than stopping at the first.
 
 Fails on:
+  icon       missing project icon, stock Godot SVG or inherited starter icon in a game
+  package    invalid or mismatched Android identity (check_package)
+  signing    incomplete signing material (check_signing)
   template   com.duffpowell.starter anywhere in export_presets.cfg / project.godot / GAME_PACKAGE, or
              the display name "Starter Game" (config/name or package/name) in any repo but
              godot-game-starter itself
@@ -18,17 +21,21 @@ Fails on:
   naming     signing/ doesn't hold the shared names keystone.keystore.enc + keystone.sha256 +
              unlock.sh, holds another key/pin file, or build.yml doesn't run signing/unlock.sh with
              secrets.KEYSTONE_PASS, or unlock.sh doesn't point at the shared names
+  screen     the project isn't set up widescreen, and no whole GAME_ORIENTATION record says Duff
+             made this one upright (tools/check_orientation.py)
   fail-open  unlock.sh can exit 0 without KEYSTONE_PASS (same probe as tools/check_signing.py)
 """
-import argparse, io, os, re, sys
+import argparse, hashlib, io, os, re, sys
 from contextlib import redirect_stdout
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import check_package, check_signing  # noqa: E402
+import check_orientation, check_package, check_signing  # noqa: E402
 
 TEMPLATE_PKG = "com.duffpowell.starter"
 TEMPLATE_NAME = "Starter Game"
 STARTER_REPO = "godot-game-starter"
+STARTER_ICON = "68221d1a2ebac84f754aedbfb790800ec41f800ed1816a1e7d99e77b65246795"
 SHARED = {"keystone.keystore.enc", "keystone.sha256", "unlock.sh"}
 ALLOWED_EXTRA = {"make_keystone.sh"}
 
@@ -60,12 +67,29 @@ def main():
     build = read(os.path.join(root, ".github", "workflows", "build.yml"))
     gpkg = read(os.path.join(root, "GAME_PACKAGE"))
 
+    # Check the configured asset by content, even when icon.svg was renamed.
+    match = re.search(r'^config/icon\s*=\s*"res://([^"]+)"', project or "", re.M)
+    icon = (Path(root) / match.group(1)).resolve() if match else None
+    if not icon or not icon.is_relative_to(Path(root).resolve()) or not icon.is_file() or not icon.stat().st_size:
+        bad("icon", "missing project.godot config/icon or empty/missing icon file")
+    else:
+        data = icon.read_bytes().replace(b"\r\n", b"\n")
+        # Godot 4.8 DefaultProjectIcon.svg face geometry.
+        if b"M105 673v33q407 354 814 0v-33z" in data and b"m105 673 152 14q12 1 15 14" in data:
+            bad("icon", "stock Godot icon in %s" % icon)
+        if repo.lower() != STARTER_REPO and hashlib.sha256(data).hexdigest() == STARTER_ICON:
+            bad("icon", "starter icon in %s" % icon)
+
     # template leftovers
     for name, text in (("export_presets.cfg", presets), ("project.godot", project), ("GAME_PACKAGE", gpkg)):
         if text and TEMPLATE_PKG in text:
             bad("template", "%s still contains the template package %s" % (name, TEMPLATE_PKG))
-    if gpkg and repo.lower() != STARTER_REPO and gpkg.strip().splitlines()[0].strip() in check_package.STARTER_PKGS:
-        bad("template", "GAME_PACKAGE still declares the starter's own package %s" % gpkg.strip().splitlines()[0].strip())
+    if presets is not None:
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = check_package.main(["--root", root, "--repo", repo])
+        if rc:
+            bad("package", buf.getvalue().strip().splitlines()[-1].removeprefix("PACKAGE CHECK FAIL: "))
     if repo.lower() != STARTER_REPO:
         if project and re.search(r'^config/name="%s"' % TEMPLATE_NAME, project, re.M):
             bad("template", 'project.godot config/name is still "%s"' % TEMPLATE_NAME)
@@ -85,6 +109,11 @@ def main():
         m = re.search(r'^config/features=PackedStringArray\("([^"]*)"', project, re.M)
         if not m or not re.match(r"^4\.8$", m.group(1)):
             bad("engine", "project.godot config/features is %r, want \"4.8\"" % (m.group(1) if m else None))
+
+    # widescreen unless Duff said otherwise
+    if project is not None:
+        for p in check_orientation.project_problems(root, repo):
+            bad("screen", p)
 
     # export presets
     if presets is None:
@@ -120,8 +149,9 @@ def main():
         with redirect_stdout(buf):
             rc = check_signing.main(["check_signing.py", sdir])
         last = buf.getvalue().strip().splitlines()[-1] if buf.getvalue().strip() else ""
-        if rc != 0 and "succeeds with KEYSTONE_PASS" in last:
-            bad("fail-open", last.replace("SIGNING CHECK FAIL: ", ""))
+        if rc != 0:
+            kind = "fail-open" if "succeeds with KEYSTONE_PASS" in last else "signing"
+            bad(kind, last.removeprefix("SIGNING CHECK FAIL: "))
 
     if finds:
         print("REPO DOCTOR FAIL (%d): %s" % (len(finds), " | ".join(finds)))

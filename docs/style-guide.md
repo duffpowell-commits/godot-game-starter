@@ -6,12 +6,15 @@
   to Okabe-Ito. Never let colour be the only cue: add a shape, icon or position difference.
 
 ## Type and touch
-- Body 22, buttons 24, headings 28-44 (base units at 540x960), all scaled by the Text Size setting.
+- Body 22, buttons 24, headings 28-44 (base units at 960x540), all scaled by the Text Size setting.
 - Buttons at least 72 tall (`UI.MIN_TOUCH`), 18 apart (`UI.GAP`). Main action goes on the thumb side;
   left-handed mirrors it.
 
 ## Screens
-- Menus are sheets (`UI.sheet`): dimmed game behind, one column of buttons, primary first and tallest.
+- Widescreen unless Duff says otherwise (Dec 22, 2026). Height is the scarce side: put things side by side
+  (`UI.columns()`), corners are for thumbs, the middle is for the game.
+- Menus are sheets (`UI.sheet`): dimmed game behind, primary button first, tallest and full width, the rest in
+  two columns. A sheet taller than the screen scrolls.
 - Labels say what happens: RESUME, QUIT TO TITLE, TRY AGAIN. All caps on buttons.
 
 ## Art

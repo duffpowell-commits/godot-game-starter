@@ -22,7 +22,12 @@ Rules are engine-agnostic: they stay true if a game moves from Godot to Unity or
 ## Tech rules
 - Godot 4.8.x only (CI enforces 4.8, never downgrade), GDScript only (no C#, no native plugins),
   Compatibility renderer
-  everywhere (runs on phones and iPhone Safari). Portrait 540x960 base unless the game says otherwise.
+  everywhere (runs on phones and iPhone Safari).
+- **Widescreen unless Duff says otherwise** (Dec 22, 2026: "unless specified our games will be made
+  widescreen as a standard"). Sensor landscape, 960x540 base, so it opens sideways even with the phone's
+  auto-rotate off. Lay screens out for a wide phone first. An upright game needs his words in its
+  scope doc, confirmed by somebody other than the builder (docs/NEW_GAME.md). Check:
+  `tools/check_orientation.py`, on the project and on the finished APK's launch screen.
 - Build all UI with the template's `ui.gd` helpers (text size, contrast and touch size come free).
 - Every sound a player must notice gets a caption (`Subs.cue`). Every gameplay colour comes from
   `UI.key()` plus a shape cue.

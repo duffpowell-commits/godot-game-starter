@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_child(bg)
 	text = UI.label("", 30)
 	text.set_anchors_preset(Control.PRESET_CENTER)
-	text.custom_minimum_size = Vector2(440, 0)
+	text.custom_minimum_size = Vector2(700, 0)
 	text.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	text.grow_vertical = Control.GROW_DIRECTION_BOTH
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE

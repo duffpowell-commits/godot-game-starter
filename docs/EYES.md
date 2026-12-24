@@ -18,8 +18,8 @@ runs and removes it on exit; its scratch files live in `.mcp/` (git-ignored).
 
 ## Use
 ```sh
-xvfb-run -a -s "-screen 0 1080x1920x24" node tools/eyes/eyes.mjs tools/eyes/smoke.json
-xvfb-run -a -s "-screen 0 1080x1920x24" node tools/eyes/eyes.mjs '[{"click":"NEW GAME"},{"shot":"x"}]'
+xvfb-run -a -s "-screen 0 1920x1080x24" node tools/eyes/eyes.mjs tools/eyes/smoke.json
+xvfb-run -a -s "-screen 0 1920x1080x24" node tools/eyes/eyes.mjs '[{"click":"NEW GAME"},{"shot":"x"}]'
 ```
 Steps, run in order: `{"ui":true}` lists visible text; `{"click":"PLAY"}` taps a visible button
 by its text or node name (retries 3 s; add `"optional":true` to skip if it never shows);

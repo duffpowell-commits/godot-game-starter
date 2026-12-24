@@ -43,22 +43,23 @@ static func issue_url(text: String) -> String:
 
 
 static func open(parent: Node) -> VBoxContainer:
-	var box := UI.sheet(parent, 480)
+	var box := UI.sheet(parent, 760)
 	box.add_child(UI.label("REPORT A BUG", 28, UI.ACCENT))
-	box.add_child(UI.label("What went wrong? Build and phone details are added for you.", 18, UI.DIM))
 	var note := TextEdit.new()
-	note.custom_minimum_size = Vector2(0, 200)
+	note.custom_minimum_size = Vector2(0, 130)   # near the top: a sideways keyboard takes the bottom half
 	note.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	note.placeholder_text = "I tapped... and then..."
+	note.placeholder_text = "What went wrong? I tapped... and then..."
 	note.add_theme_font_size_override("font_size", UI.font_size(20))
 	box.add_child(note)
-	var status := UI.label("", 18, UI.DIM)
-	box.add_child(UI.button("SEND (OPENS GITHUB)", func():
+	var status := UI.label("Build and phone details are added for you.", 18, UI.DIM)
+	var send := UI.columns()
+	send.add_child(UI.button("SEND (OPENS GITHUB)", func():
 		OS.shell_open(issue_url(report_text(note.text, parent.get_tree())))
 		UI.close_sheet(box)))
-	box.add_child(UI.button("COPY TO TEXT IT", func():
+	send.add_child(UI.button("COPY TO TEXT IT", func():
 		DisplayServer.clipboard_set(report_text(note.text, parent.get_tree()))
 		status.text = "Copied. Paste it in a text.")) 
+	box.add_child(send)
 	box.add_child(status)
 	box.add_child(UI.button("CLOSE", func(): UI.close_sheet(box)))
 	return box
