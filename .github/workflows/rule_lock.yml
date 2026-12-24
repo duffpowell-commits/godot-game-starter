@@ -1,6 +1,6 @@
 # Rule lock. Nov 24, 2026: a PR that changed the rules (tools/rule_lock.py lists what counts) got a
 # failing `rule-lock` status until Duff added a `duff-ok` label. Duff retired that label on Dec 17,
-# 2026. Rule changes now ride on cross-review + CI, and Claude's merge lane merges. This check still finds
+# 2026. Rule changes now ride on cross-review + CI. This check still finds
 # every rule change and says so in the status, so the reviewer and the merger can't miss it, but it
 # no longer waits on a label. The judge is main's copy of tools/rule_lock.py: the step fetches the
 # main branch, resolves its head commit, and loads the judge from that commit. Never from the PR
