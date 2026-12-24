@@ -23,7 +23,7 @@ every session checks the PR's combined status, not just the check runs.
    - Rule lock: the head commit has a `rule-lock` status. Missing or failed = block (the workflow was
      deleted, crashed, or the judge errored). If it says RULE CHANGE, list every rule file the diff
      changes and what each change does, and check the PR body says why. (`duff-ok` label retired by
-     Duff Dec 17, 2026: rule changes ride on this review + CI + Torque's merge call.)
+     Duff Dec 17, 2026: rule changes ride on this review + CI, and Claude's merge lane merges.)
    - AI tells (Duff, Dec 18: "we avoid anything flagged as AI"; docs/AI_TELLS.md). Read the `ai-tell`
      census comment on the PR, then judge what it can't count, from the PR's renders/screenshots:
      a motif the builder reaches for by default (lanterns, candles, ravens, glowing runes, fog) even
