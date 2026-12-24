@@ -61,6 +61,14 @@ and a newest-first log.
 - After an engine upgrade delete `.godot/imported/` (stale cache = T-pose).
 
 ## Log (newest first)
+- 2026-12-24 Claude: menu + UI toolkit, PR #40 (draft, not merged). `addons/`: Maaack's Menus Template 1.8.1,
+  gohud 1.3.0 (`medieval_dark`), Juicee 2.0.1, Post Effect Stack 0.2.3, each with its LICENSE and an
+  `addons/SOURCES.md` row. Opt-in: nothing enabled or autoloaded, and both export presets leave it all
+  out (`test_toolkit_stays_out_of_exports`), because shipping fonts/logos needs their notices packed too.
+  Adoption recipe (un-exclude + `include_filter` notices, proven for gohud): `docs/MENU_TOOLKIT.md`.
+  Blocked, not vendored: Theme Assist (store.godotengine.org) and Kenney's UI Theme (itch.io), both
+  refused by the cloud sandbox proxy (HTTP 403); needs the hosts allowed or the zips uploaded.
+  Brand lint allows "logo" images only at exact paths in `addons/THIRD_PARTY_LOGOS.txt`.
 - 2026-12-22 Claude: widescreen is the template's default (docs/DECISIONS.md). Base 960x540, sensor landscape, every
   starter screen laid out wide, `test_wide_screens_fit` + `WIDE PASS` + `THUMB SCROLL PASS` + `SHEET TOUCH PASS`,
   `tools/check_orientation.py` in the repo doctor (its self-test: `tools/test_orientation.py`). A finger drag that starts on a button now scrolls its list; before, only the gaps did. Open: a

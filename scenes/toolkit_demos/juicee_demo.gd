@@ -12,7 +12,7 @@ var targets: Array[Sprite2D] = []
 func _ready() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.09, 0.1, 0.14)
-	bg.size = Vector2(540, 960)
+	bg.size = Vector2(960, 540)
 	add_child(bg)
 	juicee = JuiceeApi.new()
 	add_child(juicee)
@@ -24,7 +24,7 @@ func _ready() -> void:
 	for i in 3:
 		var s := Sprite2D.new()
 		s.texture = preload("res://icon.svg")
-		s.position = Vector2(135 + i * 135, 480)
+		s.position = Vector2(300 + i * 180, 300)
 		add_child(s)
 		targets.append(s)
 	_fire()

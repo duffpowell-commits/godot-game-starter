@@ -1,8 +1,8 @@
 extends SceneTree
-## Screenshots every menu-toolkit demo (scenes/toolkit_demos/demos.gd) at phone size.
+## Screenshots every menu-toolkit demo (scenes/toolkit_demos/demos.gd) at the starter's phone size (960x540 landscape since Dec 22).
 ## Needs a real renderer, not --headless:
 ##   xvfb-run -a -s "-screen 0 1080x1920x24" godot --path . --rendering-driver opengl3 \
-##     --resolution 540x960 --script tools/capture_toolkit.gd -- <name>
+##     --resolution 960x540 --script tools/capture_toolkit.gd -- <name>
 ## One demo per process, so each demo's engine errors land in its own log.
 ## Prints "CAPTURE OK <name> <png>" or "CAPTURE FAIL <name> <why>".
 

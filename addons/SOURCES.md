@@ -1,8 +1,8 @@
 # addons/ sources (menu + UI toolkit)
 
 Added Dec 17, 2026 (Torque's menu-design research, at Duff's direction). Every folder below is an
-upstream copy with its LICENSE kept inside it. Nothing here is enabled or autoloaded by the starter:
-a game opts in per addon (docs/MENU_TOOLKIT.md). `tests/run_tests.gd` `test_menu_toolkit` fails if a
+upstream copy with its LICENSE kept inside it. Nothing here is enabled or autoloaded by the starter,
+and both export presets leave every folder out: a game opts in per addon (docs/MENU_TOOLKIT.md). `tests/run_tests.gd` `test_menu_toolkit` fails if a
 folder loses its LICENSE or its row here, or if a demo scene stops loading.
 
 | Folder | Name | Source | License | Version (commit) | Local changes |

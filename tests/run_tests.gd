@@ -500,3 +500,22 @@ func test_opens_sideways() -> void:
 	var h: int = ProjectSettings.get_setting("display/window/size/viewport_height")
 	check(w > h and h == 540, "wide base with a 540 short side, which UI.MIN_TOUCH counts on (%dx%d)" % [w, h])
 
+
+func test_toolkit_stays_out_of_exports() -> void:
+	# The toolkit is opt-in, so default exports must not pack it (PR #40 review: fonts, logos and
+	# demos were shipped without their OFL/attribution notices). A game that adopts an addon removes
+	# its pattern here and adds its notices to include_filter (docs/MENU_TOOLKIT.md).
+	var Demos = load("res://scenes/toolkit_demos/demos.gd")
+	var cfg := ConfigFile.new()
+	check(cfg.load("res://export_presets.cfg") == OK, "export_presets.cfg loads")
+	var presets := 0
+	for section in cfg.get_sections():
+		if not (section.begins_with("preset.") and section.count(".") == 1):
+			continue
+		presets += 1
+		var name: String = cfg.get_value(section, "name", section)
+		var ex: PackedStringArray = str(cfg.get_value(section, "exclude_filter", "")).replace(" ", "").split(",")
+		for folder in Demos.VENDORED:
+			check(ex.has("addons/%s/*" % folder), "%s export leaves out addons/%s/" % [name, folder])
+		check(ex.has("scenes/toolkit_demos/*"), "%s export leaves out scenes/toolkit_demos/" % name)
+	check(presets >= 2, "Android and Web presets found")
